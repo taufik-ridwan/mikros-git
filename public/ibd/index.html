@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Deskripsi mikroskopis IBD · Mikros</title>
+  <meta name="description" content="Menyusun deskripsi mikroskopis biopsi kolon, ileum dan rektum untuk evaluasi IBD.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap">
+  <link rel="stylesheet" href="/ibd/ibd.css">
+  <script type="module" src="/ibd/ibd.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="home" href="/" rel="home">Mikros</a>
+    <h1>Deskripsi mikroskopis IBD</h1>
+    <button type="button" class="quiet" id="reset">Kosongkan formulir</button>
+  </header>
+
+  <main class="layout">
+    <form class="form" id="form" autocomplete="off" onsubmit="return false">
+      <div id="sites"></div>
+      <button type="button" class="add" id="add-site">Tambah lokasi biopsi</button>
+
+      <section class="panel" aria-labelledby="ibd-h">
+        <h2 id="ibd-h">Asesmen IBD</h2>
+        <fieldset class="checks">
+          <legend>Kriteria mayor</legend>
+          <div id="major"></div>
+        </fieldset>
+        <fieldset class="checks">
+          <legend>Kriteria minor</legend>
+          <div id="minor"></div>
+        </fieldset>
+        <label class="row-select">
+          <span>Kategori</span>
+          <select id="kategori"></select>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="ganas">
+          <span>Tambahkan “Tidak didapatkan tanda ganas.”</span>
+        </label>
+      </section>
+    </form>
+
+    <aside class="output" aria-label="Hasil">
+      <section class="out">
+        <div class="out-head"><h2>Mikroskopis</h2><button type="button" class="copy" data-copy="micro">Salin</button></div>
+        <pre id="out-micro"></pre>
+      </section>
+      <section class="out">
+        <div class="out-head"><h2>Eosinophil count</h2><button type="button" class="copy" data-copy="eos">Salin</button></div>
+        <pre id="out-eos"></pre>
+      </section>
+      <section class="out">
+        <div class="out-head"><h2>Asesmen IBD</h2><button type="button" class="copy" data-copy="ibd">Salin</button></div>
+        <pre id="out-ibd"></pre>
+      </section>
+      <p class="note">Isian tersimpan otomatis di browser ini saja dan tidak dikirim ke mana pun. Jangan masukkan identitas pasien.</p>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button type="button" id="toast-action"></button>
+  </div>
+</body>
+</html>

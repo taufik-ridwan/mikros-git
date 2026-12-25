@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  siteText, microscopicText, eosSummary, assessmentText, eosAverage, newSite, newState, tipeForLokasi,
+} from "../public/ibd/generator.js";
+
+const site = (over) => ({ ...newSite(), ...over });
+const allCells = ["neutrofil", "sel plasma", "histiosit", "eosinofil"];
+
+// Example fragments A–F from the brief. Stray commas fixed; B normalised to "disertai sebukan".
+const EXAMPLES = {
+  A: [
+    { atrofi: "fokal", lp: "agregat", cells: allCells, eos: ["19", "19", "19"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi fokal, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 19/HPF.",
+  ],
+  B: [
+    { mm: "tanpa", atrofi: "ada", lp: "agregat", cells: allCells, eos: ["11", "11", "11"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon tanpa muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 11/HPF.",
+  ],
+  C: [
+    { atrofi: "ada", lp: "agregat", cells: allCells, eos: ["9", "9", "9"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 9/HPF.",
+  ],
+  D: [
+    { atrofi: "ada", distorsi: "ada", lp: "agregat", cells: allCells, eos: ["7", "7", "7"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 7/HPF.",
+  ],
+  E: [
+    { epitel: "sebagian erosif", atrofi: "ada", distorsi: "ada", neutrofil: "kurang", lp: "agregat", cells: allCells, eos: ["5", "5", "5"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
+  ],
+  F: [
+    { epitel: "sebagian erosif", atrofi: "ada", lp: "agregat", cells: allCells, eos: ["5", "5", "5"] },
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
+  ],
+};
+
+for (const [label, [over, expected]] of Object.entries(EXAMPLES)) {
+  test(`example fragment ${label}`, () => assert.equal(siteText(site(over)), expected));
+}
+
+test("defaults: nothing present, lymphocytes only, no count yet", () => {
+  assert.equal(
+    siteText(newSite()),
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar tanpa atrofi, distorsi maupun displasia. Lamina propria disebuk limfosit. Hitung jumlah eosinofil: …/HPF.",
+  );
+});
+
+test("glands: all three present, more than 50% neutrophils", () => {
+  const t = siteText(site({ atrofi: "ada", distorsi: "ada", displasia: "ada", neutrofil: "lebih" }));
+  assert.match(t, /Kelenjar dengan atrofi, distorsi dan displasia\. Didapatkan infiltrasi neutrofil pada lebih dari 50% kelenjar\./);
+});
+
+test("glands: distortion only", () => {
+  assert.match(siteText(site({ distorsi: "ada" })), /Kelenjar dengan distorsi, tanpa atrofi maupun displasia\./);
+});
+
+test("lamina propria: sebagian, and cell order is fixed", () => {
+  const t = siteText(site({ lp: "sebagian", cells: ["eosinofil", "neutrofil"] }));
+  assert.match(t, /Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai sebukan neutrofil dan eosinofil\./);
+  assert.match(siteText(site({ cells: ["histiosit"] })), /Lamina propria disebuk limfosit disertai sebukan histiosit\./);
+});
+
+test("ileum, rektum and fragment counts", () => {
+  assert.match(siteText(site({ tipe: "ileum", fragmen: "Dua", mm: "dengan sedikit" })), /^Dua fragmen jaringan mukosa usus tipe ileum dengan sedikit muskularis mukosa\./);
+  assert.match(siteText(site({ tipe: "rektum", fragmen: "Tiga" })), /^Tiga fragmen jaringan mukosa usus tipe rektum/);
+});
+
+test("eosinophil average rounds to a whole number", () => {
+  assert.equal(eosAverage(["16", "17", "17"]).value, 17); // 16.67
+  assert.equal(eosAverage(["1", "2", "2"]).value, 2); // 1.67
+  assert.equal(eosAverage(["1", "1", "2"]).value, 1); // 1.33
+  assert.equal(eosAverage(["", "", ""]), null);
+  assert.equal(eosAverage(["4", "", "6"]).fields, 2);
+});
+
+test("microscopic block with letters and closing line", () => {
+  const s = newState();
+  s.sites.push(site({ tipe: "ileum" }));
+  const t = microscopicText(s).split("\n");
+  assert.equal(t[0], "Sediaan menunjukkan:");
+  assert.match(t[1], /^A\. Satu fragmen/);
+  assert.match(t[2], /^B\. Satu fragmen jaringan mukosa usus tipe ileum/);
+  assert.equal(t[3], "Tidak didapatkan tanda ganas.");
+  s.ganas = false;
+  assert.equal(microscopicText(s).split("\n").length, 3);
+});
+
+test("eosinophil summary: one site, several sites, missing lokasi", () => {
+  const one = newState();
+  one.sites[0].eos = ["15", "15", "15"];
+  one.sites[0].lokasi = "rectum";
+  assert.equal(eosSummary(one), "- Eosinophil count: 15/HPF");
+
+  const many = newState();
+  many.sites = [
+    site({ lokasi: "caecum", eos: ["22", "22", "22"] }),
+    site({ lokasi: "ascending colon", eos: ["15", "15", "15"] }),
+    site({ eos: ["5", "5", "5"] }),
+    site({ lokasi: "sigmoid colon" }),
+  ];
+  assert.equal(eosSummary(many), "- Eosinophil count: 22/HPF (caecum), 15/HPF (ascending colon), 5/HPF (C)");
+  assert.equal(eosSummary(newState()), "");
+});
+
+test("IBD assessment sentence", () => {
+  const s = newState();
+  s.major = ["atrofi kripta", "sebukan limfoplasmasitik transmukosal", "distorsi kripta"];
+  s.minor = ["agregat limfoid"];
+  s.kategori = "Favor IBD";
+  assert.equal(
+    assessmentText(s),
+    "Asesmen IBD: 3 kriteria mayor (sebukan limfoplasmasitik transmukosal, distorsi kripta dan atrofi kripta); 1 kriteria minor (agregat limfoid), sehingga masuk kategori Favor IBD.",
+  );
+  assert.equal(assessmentText(newState()), "Asesmen IBD: tidak didapatkan kriteria mayor; tidak didapatkan kriteria minor.");
+});
+
+test("lokasi sets mucosa type", () => {
+  assert.equal(tipeForLokasi("ileum"), "ileum");
+  assert.equal(tipeForLokasi("rectum"), "rektum");
+  assert.equal(tipeForLokasi("caecum"), "kolon");
+  assert.equal(tipeForLokasi(""), null);
+});
