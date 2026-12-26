@@ -9,62 +9,53 @@
   <script type="module" src="/ibd/ibd.js"></script>
 </head>
 <body>
-  <div class="navbar">
-    <div class="container">
-      <a class="brand" href="/" rel="home">Mikros</a>
-      <span class="nav-title">Deskripsi Mikroskopis IBD</span>
+  <div id="wrap">
+    <div id="header">
+      <a href="/" rel="home">Mikros</a>
+      <div class="sub">Deskripsi Mikroskopis IBD</div>
     </div>
-  </div>
 
-  <div class="container layout">
-    <form class="form" id="form" autocomplete="off" onsubmit="return false">
-      <div id="sites"></div>
-      <p><button type="button" class="btn" id="add-site">+ Tambah lokasi</button></p>
-
-      <div class="panel">
-        <div class="panel-heading">Asesmen IBD</div>
-        <div class="panel-body">
-          <div class="group">
-            <div class="group-label">Kriteria mayor</div>
-            <div id="major"></div>
-          </div>
-          <div class="group">
-            <div class="group-label">Kriteria minor</div>
-            <div id="minor"></div>
-          </div>
-          <div class="group">
-            <label class="group-label" for="kategori">Kategori</label>
-            <select id="kategori"></select>
-          </div>
-          <div class="group">
-            <div class="group-label">Penutup</div>
-            <label class="check"><input type="checkbox" id="ganas"> Tidak didapatkan tanda ganas.</label>
-          </div>
-        </div>
+    <div id="content">
+      <div class="notice" id="toast" role="status" aria-live="polite" hidden>
+        <span id="toast-text"></span> <a href="#" id="toast-action">Batalkan</a>
       </div>
 
-      <p><button type="button" class="btn btn-danger" id="reset">Reset formulir</button></p>
-    </form>
+      <form id="form" autocomplete="off" onsubmit="return false">
+        <div id="sites"></div>
+        <p><button type="button" id="add-site">Tambah lokasi</button></p>
 
-    <div class="output">
-      <div class="panel">
-        <div class="panel-heading">Mikroskopis <button type="button" class="btn btn-primary btn-sm" data-copy="micro">Salin</button></div>
-        <pre class="panel-body" id="out-micro"></pre>
-      </div>
-      <div class="panel">
-        <div class="panel-heading">Eosinophil count <button type="button" class="btn btn-primary btn-sm" data-copy="eos">Salin</button></div>
-        <pre class="panel-body" id="out-eos"></pre>
-      </div>
-      <div class="panel">
-        <div class="panel-heading">Asesmen IBD <button type="button" class="btn btn-primary btn-sm" data-copy="ibd">Salin</button></div>
-        <pre class="panel-body" id="out-ibd"></pre>
-      </div>
+        <fieldset>
+          <legend>Asesmen IBD</legend>
+          <table class="form-table">
+            <tr><th>Kriteria mayor</th><td id="major"></td></tr>
+            <tr><th>Kriteria minor</th><td id="minor"></td></tr>
+            <tr><th><label for="kategori">Kategori</label></th><td><select id="kategori"></select></td></tr>
+            <tr><th>Penutup</th><td><label><input type="checkbox" id="ganas"> Tidak didapatkan tanda ganas.</label></td></tr>
+          </table>
+        </fieldset>
+
+        <p><button type="button" id="reset">Reset formulir</button></p>
+      </form>
+
+      <h2>Hasil</h2>
+      <fieldset>
+        <legend>Mikroskopis</legend>
+        <textarea id="out-micro" rows="10" readonly></textarea>
+        <p><button type="button" data-copy="micro">Salin</button></p>
+      </fieldset>
+      <fieldset>
+        <legend>Eosinophil count</legend>
+        <textarea id="out-eos" rows="2" readonly></textarea>
+        <p><button type="button" data-copy="eos">Salin</button></p>
+      </fieldset>
+      <fieldset>
+        <legend>Asesmen IBD</legend>
+        <textarea id="out-ibd" rows="3" readonly></textarea>
+        <p><button type="button" data-copy="ibd">Salin</button></p>
+      </fieldset>
     </div>
-  </div>
 
-  <div class="alert" id="toast" role="status" aria-live="polite" hidden>
-    <span id="toast-text"></span>
-    <button type="button" class="btn btn-sm" id="toast-action"></button>
+    <div id="footer">&copy; 2026 pikapi-tf</div>
   </div>
 </body>
 </html>

@@ -45,33 +45,31 @@ function save() {
 function radios(i, field, value) {
   return OPTIONS[field].map(([v, label, extra]) => {
     const dis = extra?.disabled;
-    return `<label class="radio${dis ? " disabled" : ""}"><input type="radio" name="s${i}-${field}" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis ? " disabled" : ""}>${esc(label)}</label>`;
+    return `<label${dis ? ' class="off"' : ""}><input type="radio" name="s${i}-${field}" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis ? " disabled" : ""}> ${esc(label)}</label>`;
   }).join("");
 }
 
 function row(label, control) {
-  return `<div class="row"><div class="row-label">${label}</div><div>${control}</div></div>`;
+  return `<tr><th>${label}</th><td>${control}</td></tr>`;
 }
 
 function siteHTML(s, i) {
-  const lokasi = `<option value="">Pilih lokasi</option>` +
+  const lokasi = `<option value="">-- pilih --</option>` +
     OPTIONS.lokasi.map(([v, l]) => `<option value="${esc(v)}"${v === s.lokasi ? " selected" : ""}>${esc(l)}</option>`).join("");
   const cells = OPTIONS.cells.map(([v, l]) =>
-    `<label class="check"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}>${esc(l)}</label>`).join("");
+    `<label><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}> ${esc(l)}</label>`).join("");
   const eos = s.eos.map((v, k) =>
-    `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join("");
+    `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join(" ");
   const only = state.sites.length === 1;
   return `
-  <div class="panel site" id="site-${i}">
-    <div class="panel-heading">
-      <span>Lokasi ${LETTERS[i]}</span>
-      <span class="site-tools">
-        <select data-site="${i}" data-field="lokasi" aria-label="Lokasi ${LETTERS[i]}">${lokasi}</select>
-        <button type="button" class="btn btn-sm" data-act="dup" data-site="${i}">Duplikat</button>
-        <button type="button" class="btn btn-sm" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
-      </span>
+  <fieldset class="site" id="site-${i}">
+    <legend>Lokasi ${LETTERS[i]}</legend>
+    <div class="site-tools">
+      <label>Lokasi biopsi: <select data-site="${i}" data-field="lokasi">${lokasi}</select></label>
+      <button type="button" data-act="dup" data-site="${i}">Duplikat</button>
+      <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
     </div>
-    <div class="panel-body">
+    <table class="form-table">
       ${row("Tipe mukosa", radios(i, "tipe", s.tipe))}
       ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
       ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
@@ -82,21 +80,21 @@ function siteHTML(s, i) {
       ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
       ${row("Lamina propria", radios(i, "lp", s.lp))}
       ${row("Sebukan", cells)}
-      ${row("Hitung eosinofil", `<div class="eos">${eos}<output id="s${i}-avg"></output></div>`)}
-    </div>
-  </div>`;
+      ${row("Hitung eosinofil", `${eos}<span class="eos-avg" id="s${i}-avg"></span>`)}
+    </table>
+  </fieldset>`;
 }
 
 function checkList(list, key, chosen) {
   return list.map((c, k) =>
-    `<label class="check"><input type="checkbox" id="${key}${k}" data-crit="${key}" value="${esc(c)}"${chosen.includes(c) ? " checked" : ""}>${esc(c)}</label>`).join("");
+    `<label><input type="checkbox" id="${key}${k}" data-crit="${key}" value="${esc(c)}"${chosen.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("");
 }
 
 function renderForm() {
   $("#sites").innerHTML = state.sites.map(siteHTML).join("");
   $("#major").innerHTML = checkList(MAJOR, "major", state.major);
   $("#minor").innerHTML = checkList(MINOR, "minor", state.minor);
-  $("#kategori").innerHTML = `<option value="">Pilih kategori</option>` +
+  $("#kategori").innerHTML = `<option value="">-- pilih --</option>` +
     KATEGORI.map((k) => `<option${k === state.kategori ? " selected" : ""}>${esc(k)}</option>`).join("");
   $("#ganas").checked = state.ganas;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
@@ -109,9 +107,9 @@ function renderOutput() {
     const avg = eosAverage(s.eos);
     if (el) el.textContent = avg ? `= ${avg.value}/HPF` : "";
   });
-  $("#out-micro").textContent = microscopicText(state);
-  $("#out-eos").textContent = eosSummary(state);
-  $("#out-ibd").textContent = assessmentText(state);
+  $("#out-micro").value = microscopicText(state);
+  $("#out-eos").value = eosSummary(state);
+  $("#out-ibd").value = assessmentText(state);
   save();
 }
 
@@ -158,6 +156,7 @@ document.addEventListener("input", (e) => {
 });
 
 document.addEventListener("click", (e) => {
+  if (e.target.id === "toast-action") { e.preventDefault(); return restore(); }
   const b = e.target.closest("button");
   if (!b) return;
   if (b.id === "add-site") {
@@ -183,8 +182,6 @@ document.addEventListener("click", (e) => {
     state = newState();
     renderForm();
     notice("Formulir direset.");
-  } else if (b.id === "toast-action") {
-    restore();
   } else if (b.dataset.copy) {
     const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state) }[b.dataset.copy];
     copyText(text, b);
@@ -223,10 +220,10 @@ async function copyText(text, button) {
 let timer;
 function notice(text) {
   $("#toast-text").textContent = text;
-  $("#toast-action").textContent = "Batalkan";
   $("#toast").hidden = false;
+  $("#toast").scrollIntoView({ block: "nearest" });
   clearTimeout(timer);
-  timer = setTimeout(() => ($("#toast").hidden = true), 8000);
+  timer = setTimeout(() => ($("#toast").hidden = true), 15000);
 }
 
 renderForm();
