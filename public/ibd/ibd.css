@@ -38,7 +38,7 @@ table.box {
 }
 .box th, .box td {
   border: 1px solid #999;
-  padding: 4px 6px;
+  padding: 3px 6px;
   text-align: left;
   vertical-align: middle;
 }
@@ -53,11 +53,11 @@ table.box {
 .head-tools { display: flex; align-items: center; gap: 4px; font-weight: normal; }
 
 /* aligned option grid: same columns on every row */
-.opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: 1px 6px; }
 .opts.wide { grid-template-columns: minmax(0, 1fr); }
-.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 
-.opt { display: flex; align-items: center; gap: 5px; min-height: 18px; cursor: pointer; }
+.opt { display: flex; align-items: center; gap: 4px; min-height: 17px; cursor: pointer; white-space: nowrap; }
 .opt input { margin: 0; flex: none; }
 .opt.off { color: #999; cursor: default; }
 
@@ -114,11 +114,11 @@ textarea {
   #right { position: static; }
 }
 @media (max-width: 560px) {
-  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .box th { width: 100px; }
   .head-row { flex-wrap: wrap; }
 }
 @media (max-width: 380px) {
   .box th:not(.head), .box td { display: block; width: auto; border-width: 0 0 1px; }
   .opts { grid-template-columns: minmax(0, 1fr); }
+  .opt { white-space: normal; }
 }

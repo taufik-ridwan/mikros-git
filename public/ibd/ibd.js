@@ -52,6 +52,12 @@ function radios(i, field, value) {
   return `<div class="opts${WIDE.has(field) ? " wide" : ""}">${items}</div>`;
 }
 
+function dropdown(i, field, value, placeholder) {
+  const opts = OPTIONS[field].map(([v, label, extra]) =>
+    `<option value="${esc(v)}"${v === value ? " selected" : ""}${extra?.disabled ? " disabled" : ""}>${esc(label)}</option>`).join("");
+  return `<select data-site="${i}" data-field="${field}" id="s${i}-${field}"><option value="">${placeholder}</option>${opts}</select>`;
+}
+
 function row(label, control) {
   return `<tr><th>${label}</th><td>${control}</td></tr>`;
 }
@@ -74,7 +80,7 @@ function siteHTML(s, i) {
         <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
       </span>
     </div></th></tr>
-    ${row("Tipe mukosa", radios(i, "tipe", s.tipe))}
+    ${row(`<label for="s${i}-tipe">Tipe mukosa</label>`, dropdown(i, "tipe", s.tipe, "-- tipe --"))}
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
     ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
     ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
