@@ -125,3 +125,75 @@ test("IBD assessment sentence", () => {
   m.major = ["distorsi kripta"];
   assert.equal(assessmentText(m), "Asesmen IBD: 1 kriteria mayor (distorsi kripta); 0 kriteria minor.");
 });
+
+// ---------- gaster ----------
+import { gasterConclusion, hasGaster, hasLower } from "../public/ibd/generator.js";
+
+const GFILLED = { tipe: "gaster", fragmen: "Dua", mm: "dengan sedikit", epitel: "relatif utuh", g_jenis: "antral",
+  g_ci: "mild", g_neut: "neg", g_atrofi: "neg", g_displasia: "neg", g_im: "neg", g_hp: "neg", eos: ["1", "1", "1"] };
+const gsite = (over) => ({ ...newSite(), ...GFILLED, ...over });
+
+test("gastric example A from the coding file", () => {
+  assert.equal(siteText(gsite({})), [
+    "Dua fragmen jaringan mukosa gaster tipe antral dengan sedikit muskularis mukosa. Epitel mukosa relatif utuh, dengan gambaran:",
+    "- Chronic inflammation: (+)/ positive, mild",
+    "- Neutrophil infiltration: (-)/ negative",
+    "- Eosinophil infiltration: (+)/ positive, count: 1/HPF",
+    "- Atrophy: (-)/ negative",
+    "- Dysplasia: (-)/ negative",
+    "- Intestinal metaplasia: (-)/ negative",
+    "- H. pylori: (-)/ negative",
+  ].join("\n"));
+});
+
+test("gastric example B: fundik, tanpa muskularis, H. pylori not identified", () => {
+  const t = siteText(gsite({ fragmen: "Satu", g_jenis: "fundik", mm: "tanpa", g_hp: "ni" })).split("\n");
+  assert.equal(t[0], "Satu fragmen jaringan mukosa gaster tipe fundik tanpa muskularis mukosa. Epitel mukosa relatif utuh, dengan gambaran:");
+  assert.equal(t[7], "- H. pylori: (-)/ not identified");
+});
+
+test("gastric grades and positives", () => {
+  const t = siteText(gsite({ g_ci: "moderate", g_neut: "severe", g_atrofi: "mild", g_displasia: "low grade", g_im: "pos", g_hp: "pos", eos: ["0", "0", "0"] }));
+  assert.match(t, /Chronic inflammation: \(\+\)\/ positive, moderate/);
+  assert.match(t, /Neutrophil infiltration: \(\+\)\/ positive, severe/);
+  assert.match(t, /Eosinophil infiltration: \(-\)\/ negative/);
+  assert.match(t, /Atrophy: \(\+\)\/ positive, mild/);
+  assert.match(t, /Dysplasia: \(\+\)\/ positive, low grade/);
+  assert.match(t, /Intestinal metaplasia: \(\+\)\/ positive/);
+  assert.match(t, /H\. pylori: \(\+\)\/ positive/);
+});
+
+test("gastric: unanswered parameters are left out", () => {
+  const blank = { ...newSite(), tipe: "gaster" };
+  assert.equal(siteText(blank), "");
+  assert.equal(siteText({ ...blank, g_ci: "mild" }), "Dengan gambaran:\n- Chronic inflammation: (+)/ positive, mild");
+  assert.equal(siteText({ ...blank, epitel: "erosif" }), "Epitel mukosa erosif.");
+});
+
+test("mixed specimen and switching type keeps both answer sets", () => {
+  const s = newState();
+  s.sites = [gsite({ lokasi: "antrum", eos: ["2", "2", "3"] }), site({ tipe: "ileum", lokasi: "ileum", eos: ["10", "10", "10"] })];
+  const lines = microscopicText(s).split("\n");
+  assert.match(lines[1], /^A\. Dua fragmen jaringan mukosa gaster tipe antral/);
+  assert.match(lines[2], /^- Chronic inflammation/);
+  assert.match(lines[9], /^B\. Satu fragmen jaringan mukosa usus tipe ileum/);
+  assert.equal(eosSummary(s), "- Eosinophil count: 2/HPF (antrum), 10/HPF (ileum)");
+  assert.ok(hasGaster(s) && hasLower(s));
+
+  const both = gsite({ atrofi: "ada", distorsi: "tidak", displasia: "tidak" });
+  assert.match(siteText(both), /gaster tipe antral/);
+  assert.match(siteText({ ...both, tipe: "kolon" }), /usus tipe kolon dengan sedikit muskularis mukosa\. Epitel mukosa relatif utuh\. Kelenjar dengan atrofi/);
+});
+
+test("gastric conclusion", () => {
+  const s = newState();
+  s.sites = [gsite({}), gsite({})];
+  assert.equal(gasterConclusion(s), "");
+  s.gaster = { dx: "Mild chronic active gastritis", erosi: true, pan: false };
+  assert.equal(gasterConclusion(s), "(*) Gaster, biopsies: Mild chronic active gastritis, with mucosal erosion");
+  s.gaster.pan = true;
+  assert.equal(gasterConclusion(s), "(*) Gaster, biopsies: Mild chronic active gastritis, with mucosal erosion, pangastritis");
+  s.sites = [gsite({}), site({})];
+  s.gaster = { dx: "Mild chronic gastritis", erosi: false, pan: false };
+  assert.equal(gasterConclusion(s), "(*) Gaster, biopsy: Mild chronic gastritis");
+});

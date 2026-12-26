@@ -27,12 +27,25 @@
           <button type="button" id="reset">Reset formulir</button>
         </div>
 
-        <table class="box">
+        <table class="box" id="gaster-panel" hidden>
+          <tr><th colspan="2" class="head">Kesimpulan gaster</th></tr>
+          <tr><th><label for="g-dx">Diagnosis</label></th><td><select id="g-dx"></select></td></tr>
+          <tr><th>Tambahan</th><td><div class="list">
+            <label class="opt"><input type="checkbox" id="g-erosi"><span>with mucosal erosion</span></label>
+            <label class="opt"><input type="checkbox" id="g-pan"><span>pangastritis</span></label>
+          </div></td></tr>
+        </table>
+
+        <table class="box" id="ibd-panel" hidden>
           <tr><th colspan="2" class="head">Asesmen IBD</th></tr>
           <tr><th>Kriteria mayor</th><td><div class="list" id="major"></div></td></tr>
           <tr><th>Kriteria minor</th><td><div class="list" id="minor"></div></td></tr>
           <tr><th><label for="kategori">Kategori</label></th><td><select id="kategori"></select></td></tr>
-          <tr><th>Penutup</th><td><label class="opt"><input type="checkbox" id="ganas"><span>Tidak didapatkan tanda ganas.</span></label></td></tr>
+        </table>
+
+        <table class="box">
+          <tr><th colspan="2" class="head">Penutup</th></tr>
+          <tr><th>Tanda ganas</th><td><label class="opt"><input type="checkbox" id="ganas"><span>Tidak didapatkan tanda ganas.</span></label></td></tr>
         </table>
       </form>
     </div>
@@ -46,7 +59,11 @@
         <tr><th class="head">Eosinophil count</th></tr>
         <tr><td><textarea id="out-eos" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="eos">Salin</button></div></td></tr>
       </table>
-      <table class="box out">
+      <table class="box out" id="box-gaster" hidden>
+        <tr><th class="head">Kesimpulan gaster</th></tr>
+        <tr><td><textarea id="out-gaster" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="gaster">Salin</button></div></td></tr>
+      </table>
+      <table class="box out" id="box-ibd" hidden>
         <tr><th class="head">Asesmen IBD</th></tr>
         <tr><td><textarea id="out-ibd" rows="4" readonly></textarea><div class="copy"><button type="button" data-copy="ibd">Salin</button></div></td></tr>
       </table>

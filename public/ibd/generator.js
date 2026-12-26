@@ -2,21 +2,36 @@
 
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+const ATAS = "GI atas";
+const BAWAH = "GI bawah";
+
 export const OPTIONS = {
   lokasi: [
-        ["ileum", "Ileum"],
-    ["caecum", "Caecum"],
-    ["ascending colon", "Ascending colon"],
-    ["transverse colon", "Transverse colon"],
-    ["descending colon", "Descending colon"],
-    ["sigmoid colon", "Sigmoid colon"],
-    ["rectum", "Rectum"],
+    ["LES", "LES", { group: ATAS }],
+    ["esophagus", "Esophagus", { group: ATAS }],
+    ["antrum", "Antrum", { group: ATAS }],
+    ["angulus", "Angulus", { group: ATAS }],
+    ["corpus", "Corpus", { group: ATAS }],
+    ["fundus", "Fundus", { group: ATAS }],
+    ["cardia", "Cardia", { group: ATAS }],
+    ["pylorus", "Pylorus", { group: ATAS }],
+    ["pars II duodenum", "Pars II duodenum", { group: ATAS }],
+    ["bulbus", "Bulbus", { group: ATAS }],
+    ["ileum", "Ileum", { group: BAWAH }],
+    ["caecum", "Caecum", { group: BAWAH }],
+    ["ascending colon", "Ascending colon", { group: BAWAH }],
+    ["transverse colon", "Transverse colon", { group: BAWAH }],
+    ["descending colon", "Descending colon", { group: BAWAH }],
+    ["sigmoid colon", "Sigmoid colon", { group: BAWAH }],
+    ["rectum", "Rectum", { group: BAWAH }],
   ],
   tipe: [
-    ["kolon", "Kolon"],
-    ["ileum", "Ileum"],
-    ["rektum", "Rektum"],
-    ["gaster", "Gaster (belum dibuat)", { disabled: true }],
+    ["esofagus", "Esofagus / LES (belum dibuat)", { group: ATAS, disabled: true }],
+    ["gaster", "Gaster", { group: ATAS }],
+    ["duodenum", "Duodenum (belum dibuat)", { group: ATAS, disabled: true }],
+    ["ileum", "Ileum", { group: BAWAH }],
+    ["kolon", "Kolon", { group: BAWAH }],
+    ["rektum", "Rektum", { group: BAWAH }],
   ],
   fragmen: [["Satu", "Satu"], ["Dua", "Dua"], ["Tiga", "Tiga"]],
   mm: [["dengan", "Dengan"], ["dengan sedikit", "Dengan sedikit"], ["tanpa", "Tanpa"]],
@@ -31,7 +46,18 @@ export const OPTIONS = {
     ["agregat", "Membentuk agregat limfoid"],
   ],
   cells: [["neutrofil", "Neutrofil"], ["sel plasma", "Sel plasma"], ["histiosit", "Histiosit"], ["eosinofil", "Eosinofil"]],
+
+  // gaster
+  g_jenis: [["antral", "Antral"], ["fundik", "Fundik"], ["antral-fundik", "Antral-fundik"], ["kardia", "Kardia"]],
+  g_ci: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
+  g_neut: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
+  g_atrofi: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
+  g_displasia: [["neg", "Negative"], ["low grade", "Low grade"], ["high grade", "High grade"]],
+  g_im: [["neg", "Negative"], ["pos", "Positive"]],
+  g_hp: [["neg", "Negative"], ["ni", "Not identified"], ["pos", "Positive"]],
 };
+
+export const LOWER = new Set(["ileum", "kolon", "rektum"]);
 
 export const MAJOR = [
   "permukaan ireguler/viliformis",
@@ -43,26 +69,55 @@ export const MAJOR = [
 export const MINOR = ["deplesi musin", "agregat limfoid", "granuloma", "metaplasia sel Paneth"];
 export const KATEGORI = ["Favor Non IBD", "Favor IBD", "Very likely IBD", "Very likely IBD, favor Crohn's disease"];
 
+export const GASTER_DX = [
+  "Mild chronic gastritis",
+  "Moderate chronic gastritis",
+  "Severe chronic gastritis",
+  "Mild chronic active gastritis",
+  "Moderate chronic active gastritis",
+  "Severe chronic active gastritis",
+];
+
 export function newSite() {
   return {
     lokasi: "",
     tipe: "",
+    // shared by every type
     fragmen: "",
     mm: "",
     epitel: "",
+    eos: ["", "", ""],
+    // usus (kolon, ileum, rektum)
     atrofi: "",
     distorsi: "",
     displasia: "",
     neutrofil: "",
     lp: "",
     cells: [],
-    eos: ["", "", ""],
+    // gaster
+    g_jenis: "",
+    g_ci: "",
+    g_neut: "",
+    g_atrofi: "",
+    g_displasia: "",
+    g_im: "",
+    g_hp: "",
   };
 }
 
 export function newState() {
-  return { sites: [newSite()], major: [], minor: [], kategori: "", ganas: false };
+  return {
+    sites: [newSite()],
+    major: [],
+    minor: [],
+    kategori: "",
+    gaster: { dx: "", erosi: false, pan: false },
+    ganas: false,
+  };
 }
+
+export const hasLower = (state) => state.sites.some((s) => LOWER.has(s.tipe));
+export const hasGaster = (state) => state.sites.some((s) => s.tipe === "gaster");
 
 // "a", "a dan b", "a, b dan c"
 export function joinList(items, last = "dan") {
@@ -81,6 +136,7 @@ export function eosAverage(values) {
   return { value: Math.round(mean), fields: nums.length, exact: mean };
 }
 
+// ---------- usus ----------
 function glandsSentence(s) {
   if (!s.atrofi || !s.distorsi || !s.displasia) return "";
   const parts = [
@@ -107,7 +163,7 @@ function laminaSentence(s) {
   return out + ".";
 }
 
-export function siteText(s) {
+function ususText(s) {
   const out = [];
   if (s.fragmen && s.tipe && s.mm) out.push(`${s.fragmen} fragmen jaringan mukosa usus tipe ${s.tipe} ${s.mm} muskularis mukosa.`);
   if (s.epitel) out.push(`Epitel mukosa ${s.epitel}.`);
@@ -118,6 +174,34 @@ export function siteText(s) {
   const avg = eosAverage(s.eos);
   if (avg) out.push(`Hitung jumlah eosinofil: ${avg.value}/HPF.`);
   return out.filter(Boolean).join(" ");
+}
+
+// ---------- gaster ----------
+const NEG = "(-)/ negative";
+const graded = (v) => (v === "neg" ? NEG : `(+)/ positive, ${v}`);
+
+function gasterText(s) {
+  const head = [];
+  if (s.fragmen && s.g_jenis && s.mm) head.push(`${s.fragmen} fragmen jaringan mukosa gaster tipe ${s.g_jenis} ${s.mm} muskularis mukosa.`);
+
+  const params = [];
+  if (s.g_ci) params.push(`- Chronic inflammation: ${graded(s.g_ci)}`);
+  if (s.g_neut) params.push(`- Neutrophil infiltration: ${graded(s.g_neut)}`);
+  const avg = eosAverage(s.eos);
+  if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `(+)/ positive, count: ${avg.value}/HPF`}`);
+  if (s.g_atrofi) params.push(`- Atrophy: ${graded(s.g_atrofi)}`);
+  if (s.g_displasia) params.push(`- Dysplasia: ${graded(s.g_displasia)}`);
+  if (s.g_im) params.push(`- Intestinal metaplasia: ${s.g_im === "pos" ? "(+)/ positive" : NEG}`);
+  if (s.g_hp) params.push(`- H. pylori: ${{ neg: NEG, ni: "(-)/ not identified", pos: "(+)/ positive" }[s.g_hp]}`);
+
+  if (s.epitel) head.push(params.length ? `Epitel mukosa ${s.epitel}, dengan gambaran:` : `Epitel mukosa ${s.epitel}.`);
+  else if (params.length) head.push("Dengan gambaran:");
+
+  return [head.join(" "), ...params].filter(Boolean).join("\n");
+}
+
+export function siteText(s) {
+  return s.tipe === "gaster" ? gasterText(s) : ususText(s);
 }
 
 export function microscopicText(state) {
@@ -147,4 +231,14 @@ export function assessmentText(state) {
   let out = `Asesmen IBD: ${part(major, "mayor")}; ${part(minor, "minor")}`;
   if (state.kategori) out += `, sehingga masuk kategori ${state.kategori}`;
   return out + ".";
+}
+
+export function gasterConclusion(state) {
+  const g = state.gaster || {};
+  if (!g.dx) return "";
+  const n = state.sites.filter((s) => s.tipe === "gaster").length;
+  let out = `(*) Gaster, ${n === 1 ? "biopsy" : "biopsies"}: ${g.dx}`;
+  if (g.erosi) out += ", with mucosal erosion";
+  if (g.pan) out += ", pangastritis";
+  return out;
 }

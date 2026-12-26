@@ -36,6 +36,7 @@ table.box {
   border: 1px solid #999;
   margin-bottom: 12px;
 }
+table.box[hidden] { display: none; }
 .box th, .box td {
   border: 1px solid #999;
   padding: 3px 6px;

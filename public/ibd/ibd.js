@@ -1,7 +1,7 @@
 import {
-  OPTIONS, MAJOR, MINOR, KATEGORI, LETTERS,
-  newSite, newState, eosAverage,
-  microscopicText, eosSummary, assessmentText,
+  OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, LETTERS,
+  newSite, newState, eosAverage, hasLower, hasGaster,
+  microscopicText, eosSummary, assessmentText, gasterConclusion,
 } from "./generator.js";
 
 const KEY = "mikros.ibd.v2";
@@ -27,6 +27,7 @@ function load() {
       major: Array.isArray(saved.major) ? saved.major : [],
       minor: Array.isArray(saved.minor) ? saved.minor : [],
       kategori: typeof saved.kategori === "string" ? saved.kategori : "",
+      gaster: { ...newState().gaster, ...(saved.gaster || {}) },
       ganas: saved.ganas === true,
     };
   } catch {
@@ -52,10 +53,22 @@ function radios(i, field, value) {
   return `<div class="opts${WIDE.has(field) ? " wide" : ""}">${items}</div>`;
 }
 
-function dropdown(i, field, value, placeholder) {
-  const opts = OPTIONS[field].map(([v, label, extra]) =>
-    `<option value="${esc(v)}"${v === value ? " selected" : ""}${extra?.disabled ? " disabled" : ""}>${esc(label)}</option>`).join("");
-  return `<select data-site="${i}" data-field="${field}" id="s${i}-${field}"><option value="">${placeholder}</option>${opts}</select>`;
+function optionTags(field, value) {
+  let html = "";
+  let group = null;
+  for (const [v, label, extra] of OPTIONS[field]) {
+    if (extra?.group && extra.group !== group) {
+      if (group) html += "</optgroup>";
+      group = extra.group;
+      html += `<optgroup label="${esc(group)}">`;
+    }
+    html += `<option value="${esc(v)}"${v === value ? " selected" : ""}${extra?.disabled ? " disabled" : ""}>${esc(label)}</option>`;
+  }
+  return group ? html + "</optgroup>" : html;
+}
+
+function dropdown(i, field, value, placeholder, attrs = "") {
+  return `<select data-site="${i}" data-field="${field}" id="s${i}-${field}"${attrs}><option value="">${placeholder}</option>${optionTags(field, value)}</select>`;
 }
 
 function row(label, control) {
@@ -63,24 +76,29 @@ function row(label, control) {
 }
 
 function siteHTML(s, i) {
-  const lokasi = `<option value="">-- lokasi --</option>` +
-    OPTIONS.lokasi.map(([v, l]) => `<option value="${esc(v)}"${v === s.lokasi ? " selected" : ""}>${esc(l)}</option>`).join("");
-  const cells = `<div class="opts">` + OPTIONS.cells.map(([v, l]) =>
-    `<label class="opt"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
   const eos = s.eos.map((v, k) =>
     `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join("");
+  const eosRow = (label) => row(label, `<div class="eos">${eos}<span class="eos-avg" id="s${i}-avg"></span></div>`);
   const only = state.sites.length === 1;
-  return `
-  <table class="box site" id="site-${i}">
-    <tr><th colspan="2" class="head"><div class="head-row">
-      <span>Lokasi ${LETTERS[i]}</span>
-      <span class="head-tools">
-        <select data-site="${i}" data-field="lokasi" aria-label="Lokasi biopsi ${LETTERS[i]}">${lokasi}</select>
-        <button type="button" data-act="dup" data-site="${i}">Duplikat</button>
-        <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
-      </span>
-    </div></th></tr>
-    ${row(`<label for="s${i}-tipe">Tipe mukosa</label>`, dropdown(i, "tipe", s.tipe, "-- tipe --"))}
+
+  let rows;
+  if (s.tipe === "gaster") {
+    rows = `
+    ${row("Jenis mukosa", radios(i, "g_jenis", s.g_jenis))}
+    ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
+    ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
+    ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
+    ${row("Chronic inflammation", radios(i, "g_ci", s.g_ci))}
+    ${row("Neutrophil infiltration", radios(i, "g_neut", s.g_neut))}
+    ${eosRow("Eosinophil infiltration")}
+    ${row("Atrophy", radios(i, "g_atrofi", s.g_atrofi))}
+    ${row("Dysplasia", radios(i, "g_displasia", s.g_displasia))}
+    ${row("Intestinal metaplasia", radios(i, "g_im", s.g_im))}
+    ${row("H. pylori", radios(i, "g_hp", s.g_hp))}`;
+  } else {
+    const cells = `<div class="opts">` + OPTIONS.cells.map(([v, l]) =>
+      `<label class="opt"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
+    rows = `
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
     ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
     ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
@@ -90,7 +108,21 @@ function siteHTML(s, i) {
     ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
     ${row("Lamina propria", radios(i, "lp", s.lp))}
     ${row("Sebukan", cells)}
-    ${row("Hitung eosinofil", `<div class="eos">${eos}<span class="eos-avg" id="s${i}-avg"></span></div>`)}
+    ${eosRow("Hitung eosinofil")}`;
+  }
+
+  return `
+  <table class="box site" id="site-${i}">
+    <tr><th colspan="2" class="head"><div class="head-row">
+      <span>Lokasi ${LETTERS[i]}</span>
+      <span class="head-tools">
+        <select data-site="${i}" data-field="lokasi" aria-label="Lokasi biopsi ${LETTERS[i]}"><option value="">-- lokasi --</option>${optionTags("lokasi", s.lokasi)}</select>
+        <button type="button" data-act="dup" data-site="${i}">Duplikat</button>
+        <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
+      </span>
+    </div></th></tr>
+    ${row(`<label for="s${i}-tipe">Tipe mukosa</label>`, dropdown(i, "tipe", s.tipe, "-- tipe --"))}
+    ${rows}
   </table>`;
 }
 
@@ -105,6 +137,10 @@ function renderForm() {
   $("#minor").innerHTML = checkList(MINOR, "minor", state.minor);
   $("#kategori").innerHTML = `<option value="">-- kategori --</option>` +
     KATEGORI.map((k) => `<option${k === state.kategori ? " selected" : ""}>${esc(k)}</option>`).join("");
+  $("#g-dx").innerHTML = `<option value="">-- diagnosis --</option>` +
+    GASTER_DX.map((d) => `<option${d === state.gaster.dx ? " selected" : ""}>${esc(d)}</option>`).join("");
+  $("#g-erosi").checked = state.gaster.erosi;
+  $("#g-pan").checked = state.gaster.pan;
   $("#ganas").checked = state.ganas;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
   renderOutput();
@@ -119,6 +155,12 @@ function renderOutput() {
   $("#out-micro").value = microscopicText(state);
   $("#out-eos").value = eosSummary(state);
   $("#out-ibd").value = assessmentText(state);
+  $("#out-gaster").value = gasterConclusion(state);
+  const lower = hasLower(state), gaster = hasGaster(state);
+  $("#ibd-panel").hidden = !lower;
+  $("#box-ibd").hidden = !lower;
+  $("#gaster-panel").hidden = !gaster;
+  $("#box-gaster").hidden = !gaster;
   save();
 }
 
@@ -144,6 +186,9 @@ document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "kategori") { state.kategori = t.value; return renderOutput(); }
   if (t.id === "ganas") { state.ganas = t.checked; return renderOutput(); }
+  if (t.id === "g-dx") { state.gaster.dx = t.value; return renderOutput(); }
+  if (t.id === "g-erosi") { state.gaster.erosi = t.checked; return renderOutput(); }
+  if (t.id === "g-pan") { state.gaster.pan = t.checked; return renderOutput(); }
   if (t.dataset.crit) {
     const list = state[t.dataset.crit];
     state[t.dataset.crit] = t.checked ? [...new Set([...list, t.value])] : list.filter((v) => v !== t.value);
@@ -154,6 +199,11 @@ document.addEventListener("change", (e) => {
   const f = t.dataset.field;
   if (f === "cells") s.cells = t.checked ? [...new Set([...s.cells, t.value])] : s.cells.filter((v) => v !== t.value);
   else s[f] = t.value;
+  if (f === "tipe") {
+    renderForm();
+    document.getElementById(`s${t.dataset.site}-tipe`)?.focus();
+    return;
+  }
   renderOutput();
 });
 
@@ -192,7 +242,7 @@ document.addEventListener("click", (e) => {
     renderForm();
     notice("Formulir direset.");
   } else if (b.dataset.copy) {
-    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state) }[b.dataset.copy];
+    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state) }[b.dataset.copy];
     copyText(text, b);
   }
 });
