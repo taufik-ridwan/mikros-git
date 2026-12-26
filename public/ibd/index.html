@@ -27,6 +27,11 @@
           <button type="button" id="reset">Reset formulir</button>
         </div>
 
+        <table class="box" id="esofagus-panel" hidden>
+          <tr><th colspan="2" class="head">Kesimpulan esofagus / LES</th></tr>
+          <tr><th><label for="e-dx">Diagnosis</label></th><td><select id="e-dx"></select></td></tr>
+        </table>
+
         <table class="box" id="gaster-panel" hidden>
           <tr><th colspan="2" class="head">Kesimpulan gaster</th></tr>
           <tr><th><label for="g-dx">Diagnosis</label></th><td><select id="g-dx"></select></td></tr>
@@ -66,6 +71,10 @@
       <table class="box out">
         <tr><th class="head">Eosinophil count</th></tr>
         <tr><td><textarea id="out-eos" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="eos">Salin</button></div></td></tr>
+      </table>
+      <table class="box out" id="box-esofagus" hidden>
+        <tr><th class="head">Kesimpulan esofagus / LES</th></tr>
+        <tr><td><textarea id="out-esofagus" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="esofagus">Salin</button></div></td></tr>
       </table>
       <table class="box out" id="box-gaster" hidden>
         <tr><th class="head">Kesimpulan gaster</th></tr>

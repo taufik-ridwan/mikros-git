@@ -1,7 +1,7 @@
 import {
-  OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, DUODENUM_DX, LETTERS,
-  newSite, newState, eosAverage, hasLower, hasGaster, hasDuodenum,
-  microscopicText, eosSummary, assessmentText, gasterConclusion, duodenumConclusion,
+  OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, DUODENUM_DX, ESOFAGUS_DX, LETTERS,
+  newSite, newState, eosAverage, hasLower, hasGaster, hasDuodenum, hasEsofagus,
+  microscopicText, eosSummary, assessmentText, gasterConclusion, duodenumConclusion, esofagusConclusion,
 } from "./generator.js";
 
 const KEY = "mikros.ibd.v2";
@@ -19,6 +19,7 @@ function load() {
           ...newSite(),
           ...s,
           cells: Array.isArray(s.cells) ? s.cells : [],
+          e_cells: Array.isArray(s.e_cells) ? s.e_cells : [],
           eos: Array.isArray(s.eos) ? s.eos.slice(0, 3) : ["", "", ""],
         }))
       : [newSite()];
@@ -29,6 +30,7 @@ function load() {
       kategori: typeof saved.kategori === "string" ? saved.kategori : "",
       gaster: { ...newState().gaster, ...(saved.gaster || {}) },
       duodenum: { ...newState().duodenum, ...(saved.duodenum || {}) },
+      esofagus: { ...newState().esofagus, ...(saved.esofagus || {}) },
       ganas: saved.ganas === true,
     };
   } catch {
@@ -82,8 +84,24 @@ function siteHTML(s, i) {
   const eosRow = (label) => row(label, `<div class="eos">${eos}<span class="eos-avg" id="s${i}-avg"></span></div>`);
   const only = state.sites.length === 1;
 
+  const checks = (field) => `<div class="opts">` + OPTIONS[field].map(([v, l]) =>
+    `<label class="opt"><input type="checkbox" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${(s[field] || []).includes(v) ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
+
   let rows;
-  if (s.tipe === "gaster") {
+  if (s.tipe === "esofagus") {
+    rows = `
+    ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
+    ${row("Epitel skuamosa kompleks", radios(i, "e_lapisan", s.e_lapisan))}
+    ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
+    ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
+    ${row("Balloon cells", radios(i, "e_balloon", s.e_balloon))}
+    ${row("Hiperplasia sel basal", radios(i, "e_basal", s.e_basal))}
+    ${row("Spongiosis", radios(i, "e_spong", s.e_spong))}
+    ${row("Elongasi papil", radios(i, "e_papil", s.e_papil))}
+    ${row("Vascular lake", radios(i, "e_vlake", s.e_vlake))}
+    ${row("Stroma disebuk", checks("e_cells"))}
+    ${eosRow("Eosinofil intraepitel")}`;
+  } else if (s.tipe === "gaster") {
     rows = `
     ${row("Jenis mukosa", radios(i, "g_jenis", s.g_jenis))}
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
@@ -148,6 +166,8 @@ function renderForm() {
   $("#d-dx").innerHTML = `<option value="">-- diagnosis --</option>` +
     DUODENUM_DX.map((d) => `<option${d === state.duodenum.dx ? " selected" : ""}>${esc(d)}</option>`).join("");
   $("#d-erosi").checked = state.duodenum.erosi;
+  $("#e-dx").innerHTML = `<option value="">-- diagnosis --</option>` +
+    ESOFAGUS_DX.map((d) => `<option${d === state.esofagus.dx ? " selected" : ""}>${esc(d)}</option>`).join("");
   $("#ganas").checked = state.ganas;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
   renderOutput();
@@ -164,7 +184,10 @@ function renderOutput() {
   $("#out-ibd").value = assessmentText(state);
   $("#out-gaster").value = gasterConclusion(state);
   $("#out-duodenum").value = duodenumConclusion(state);
-  const lower = hasLower(state), gaster = hasGaster(state), duo = hasDuodenum(state);
+  $("#out-esofagus").value = esofagusConclusion(state);
+  const lower = hasLower(state), gaster = hasGaster(state), duo = hasDuodenum(state), eso = hasEsofagus(state);
+  $("#esofagus-panel").hidden = !eso;
+  $("#box-esofagus").hidden = !eso;
   $("#duodenum-panel").hidden = !duo;
   $("#box-duodenum").hidden = !duo;
   $("#ibd-panel").hidden = !lower;
@@ -199,6 +222,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "g-dx") { state.gaster.dx = t.value; return renderOutput(); }
   if (t.id === "g-erosi") { state.gaster.erosi = t.checked; return renderOutput(); }
   if (t.id === "g-pan") { state.gaster.pan = t.checked; return renderOutput(); }
+  if (t.id === "e-dx") { state.esofagus.dx = t.value; return renderOutput(); }
   if (t.id === "d-dx") { state.duodenum.dx = t.value; return renderOutput(); }
   if (t.id === "d-erosi") { state.duodenum.erosi = t.checked; return renderOutput(); }
   if (t.dataset.crit) {
@@ -209,7 +233,7 @@ document.addEventListener("change", (e) => {
   if (t.dataset.site === undefined || !t.dataset.field || t.dataset.field === "eos") return;
   const s = state.sites[+t.dataset.site];
   const f = t.dataset.field;
-  if (f === "cells") s.cells = t.checked ? [...new Set([...s.cells, t.value])] : s.cells.filter((v) => v !== t.value);
+  if (f === "cells" || f === "e_cells") s[f] = t.checked ? [...new Set([...(s[f] || []), t.value])] : (s[f] || []).filter((v) => v !== t.value);
   else s[f] = t.value;
   if (f === "tipe") {
     renderForm();
@@ -254,7 +278,7 @@ document.addEventListener("click", (e) => {
     renderForm();
     notice("Formulir direset.");
   } else if (b.dataset.copy) {
-    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state), duodenum: duodenumConclusion(state) }[b.dataset.copy];
+    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state), duodenum: duodenumConclusion(state), esofagus: esofagusConclusion(state) }[b.dataset.copy];
     copyText(text, b);
   }
 });

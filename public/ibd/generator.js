@@ -26,7 +26,7 @@ export const OPTIONS = {
     ["rectum", "Rectum", { group: BAWAH }],
   ],
   tipe: [
-    ["esofagus", "Esofagus / LES (belum dibuat)", { group: ATAS, disabled: true }],
+    ["esofagus", "Esofagus / LES", { group: ATAS }],
     ["gaster", "Gaster", { group: ATAS }],
     ["duodenum", "Duodenum", { group: ATAS }],
     ["ileum", "Ileum", { group: BAWAH }],
@@ -46,6 +46,15 @@ export const OPTIONS = {
     ["agregat", "Membentuk agregat limfoid"],
   ],
   cells: [["neutrofil", "Neutrofil"], ["sel plasma", "Sel plasma"], ["histiosit", "Histiosit"], ["eosinofil", "Eosinofil"]],
+
+  // esofagus / LES
+  e_lapisan: [["dilapisi", "Dilapisi"], ["sebagian dilapisi", "Sebagian dilapisi"]],
+  e_balloon: [["tidak", "Tidak ada"], ["ada", "Ada"]],
+  e_basal: [["tidak", "Tidak ada"], ["fokal", "Fokal"], ["ada", "Ada"]],
+  e_spong: [["tidak", "Tidak ada"], ["ada", "Ada"]],
+  e_papil: [["tidak", "Tidak ada"], ["ada", "Ada"]],
+  e_vlake: [["tidak", "Tidak ada"], ["ada", "Ada"]],
+  e_cells: [["limfosit", "Limfosit"], ["neutrofil", "Neutrofil"], ["histiosit", "Histiosit"]],
 
   // duodenum
   d_villi: [
@@ -92,6 +101,15 @@ export const GASTER_DX = [
   "Severe chronic active gastritis",
 ];
 
+export const ESOFAGUS_DX = [
+  "Mild esophagitis",
+  "Moderate esophagitis",
+  "Severe esophagitis",
+  "Mild chronic esophagitis",
+  "Moderate chronic esophagitis",
+  "Severe chronic esophagitis",
+];
+
 export const DUODENUM_DX = [
   "Mild chronic duodenitis",
   "Moderate chronic duodenitis",
@@ -117,6 +135,14 @@ export function newSite() {
     neutrofil: "",
     lp: "",
     cells: [],
+    // esofagus / LES
+    e_lapisan: "",
+    e_balloon: "",
+    e_basal: "",
+    e_spong: "",
+    e_papil: "",
+    e_vlake: "",
+    e_cells: [],
     // duodenum
     d_villi: "",
     d_brunner: "",
@@ -139,12 +165,14 @@ export function newState() {
     kategori: "",
     gaster: { dx: "", erosi: false, pan: false },
     duodenum: { dx: "", erosi: false },
+    esofagus: { dx: "" },
     ganas: false,
   };
 }
 
 export const hasLower = (state) => state.sites.some((s) => LOWER.has(s.tipe));
 export const hasGaster = (state) => state.sites.some((s) => s.tipe === "gaster");
+export const hasEsofagus = (state) => state.sites.some((s) => s.tipe === "esofagus");
 export const hasDuodenum = (state) => state.sites.some((s) => s.tipe === "duodenum");
 
 // "a", "a dan b", "a, b dan c"
@@ -244,8 +272,31 @@ function gasterText(s) {
   return [head.join(" "), ...params].filter(Boolean).join("\n");
 }
 
+// ---------- esofagus / LES ----------
+function esofagusText(s) {
+  const out = [];
+  if (s.fragmen && s.e_lapisan && s.mm) out.push(`${s.fragmen} fragmen jaringan mukosa esofagus yang ${s.e_lapisan} epitel skuamosa kompleks ${s.mm} muskularis mukosa.`);
+  if (s.epitel) out.push(`Epitel mukosa ${s.epitel}.`);
+  if (s.e_balloon === "ada") out.push('Didapatkan sel-sel skuamosa yang terdistensi membentuk "balloon cells".');
+  const other = [];
+  if (s.e_basal === "fokal") other.push("hiperplasia sel basal yang fokal");
+  if (s.e_basal === "ada") other.push("hiperplasia sel basal");
+  if (s.e_spong === "ada") other.push("spongiosis");
+  if (s.e_papil === "ada") other.push("elongasi papil");
+  if (other.length) out.push(`Didapatkan ${joinList(other)}.`);
+  if (s.e_vlake === "ada") out.push("Didapatkan pelebaran pembuluh darah di lapisan mukosa (vascular lake).");
+  const order = OPTIONS.e_cells.map(([v]) => v);
+  const cells = order.filter((c) => (s.e_cells || []).includes(c));
+  if (cells.length) out.push(`Stroma disebuk ${joinList(cells)}.`);
+  const avg = eosAverage(s.eos);
+  if (avg) out.push(`Eosinofil menyebuk pada epitel mukosa, ${avg.value}/HPF.`);
+  return out.join(" ");
+}
+
 export function siteText(s) {
-  return s.tipe === "gaster" ? gasterText(s) : ususText(s);
+  if (s.tipe === "gaster") return gasterText(s);
+  if (s.tipe === "esofagus") return esofagusText(s);
+  return ususText(s);
 }
 
 export function microscopicText(state) {
@@ -294,4 +345,12 @@ export function duodenumConclusion(state) {
   let out = `(*) Duodenum, ${n === 1 ? "biopsy" : "biopsies"}: ${d.dx}`;
   if (d.erosi) out += ", with mucosal erosion";
   return out;
+}
+
+export function esofagusConclusion(state) {
+  const e = state.esofagus || {};
+  if (!e.dx) return "";
+  const sites = state.sites.filter((s) => s.tipe === "esofagus");
+  const label = sites.every((s) => s.lokasi === "esophagus") ? "Esophagus" : "Lower esophagus sphincter (LES)";
+  return `(*) ${label}, ${sites.length === 1 ? "biopsy" : "biopsies"}: ${e.dx}`;
 }

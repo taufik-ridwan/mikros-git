@@ -239,3 +239,51 @@ test("upper GI series: gaster + bulbus + duodenum + ileum", () => {
   s.duodenum.erosi = true;
   assert.equal(duodenumConclusion(s), "(*) Duodenum, biopsy: Mild chronic active duodenitis, with mucosal erosion");
 });
+
+// ---------- esofagus / LES ----------
+import { esofagusConclusion, hasEsofagus } from "../public/ibd/generator.js";
+
+const EFILLED = { tipe: "esofagus", fragmen: "Satu", e_lapisan: "sebagian dilapisi", mm: "tanpa", epitel: "relatif utuh",
+  e_balloon: "ada", e_basal: "fokal", e_spong: "tidak", e_papil: "tidak", e_vlake: "ada", e_cells: ["limfosit", "neutrofil"], eos: ["1", "1", "1"] };
+const esite = (over) => ({ ...newSite(), ...EFILLED, ...over });
+
+test("LES example from the coding file", () => {
+  assert.equal(
+    siteText(esite({})),
+    'Satu fragmen jaringan mukosa esofagus yang sebagian dilapisi epitel skuamosa kompleks tanpa muskularis mukosa. Epitel mukosa relatif utuh. Didapatkan sel-sel skuamosa yang terdistensi membentuk "balloon cells". Didapatkan hiperplasia sel basal yang fokal. Didapatkan pelebaran pembuluh darah di lapisan mukosa (vascular lake). Stroma disebuk limfosit dan neutrofil. Eosinofil menyebuk pada epitel mukosa, 1/HPF.',
+  );
+});
+
+test("esophagus: findings combine, negatives write nothing", () => {
+  const t = siteText(esite({ e_balloon: "tidak", e_basal: "ada", e_spong: "ada", e_papil: "ada", e_vlake: "tidak", e_cells: ["histiosit", "limfosit"] }));
+  assert.match(t, /Didapatkan hiperplasia sel basal, spongiosis dan elongasi papil\./);
+  assert.match(t, /Stroma disebuk limfosit dan histiosit\./);
+  assert.doesNotMatch(t, /balloon|vascular lake/);
+  assert.equal(siteText({ ...newSite(), tipe: "esofagus" }), "");
+});
+
+test("esophagus conclusion label and count", () => {
+  const s = newState();
+  s.sites = [esite({ lokasi: "LES" })];
+  assert.equal(esofagusConclusion(s), "");
+  s.esofagus.dx = "Mild esophagitis";
+  assert.equal(esofagusConclusion(s), "(*) Lower esophagus sphincter (LES), biopsy: Mild esophagitis");
+  s.sites = [esite({ lokasi: "esophagus" }), esite({ lokasi: "esophagus" })];
+  assert.equal(esofagusConclusion(s), "(*) Esophagus, biopsies: Mild esophagitis");
+});
+
+test("full series: LES + antrum + bulbus + pars II + ileum", () => {
+  const s = newState();
+  s.sites = [
+    esite({ lokasi: "LES", eos: ["1", "1", "1"] }),
+    gsite({ lokasi: "antrum", eos: ["2", "2", "2"] }),
+    site({ tipe: "duodenum", lokasi: "bulbus", eos: ["8", "8", "8"] }),
+    site({ tipe: "duodenum", lokasi: "pars II duodenum", eos: ["12", "12", "12"] }),
+    site({ tipe: "ileum", lokasi: "ileum", eos: ["10", "10", "10"] }),
+  ];
+  assert.equal(eosSummary(s), "- Eosinophil count: 1/HPF (LES), 2/HPF (antrum), 8/HPF (bulbus), 12/HPF (pars II duodenum), 10/HPF (ileum)");
+  assert.ok(hasEsofagus(s) && hasGaster(s) && hasDuodenum(s) && hasLower(s));
+  const lines = microscopicText(s).split("\n");
+  assert.match(lines[1], /^A\. Satu fragmen jaringan mukosa esofagus/);
+  assert.match(lines[2], /^B\. Dua fragmen jaringan mukosa gaster/);
+});
