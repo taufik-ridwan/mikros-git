@@ -1,7 +1,7 @@
 import {
-  OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, LETTERS,
-  newSite, newState, eosAverage, hasLower, hasGaster,
-  microscopicText, eosSummary, assessmentText, gasterConclusion,
+  OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, DUODENUM_DX, LETTERS,
+  newSite, newState, eosAverage, hasLower, hasGaster, hasDuodenum,
+  microscopicText, eosSummary, assessmentText, gasterConclusion, duodenumConclusion,
 } from "./generator.js";
 
 const KEY = "mikros.ibd.v2";
@@ -28,6 +28,7 @@ function load() {
       minor: Array.isArray(saved.minor) ? saved.minor : [],
       kategori: typeof saved.kategori === "string" ? saved.kategori : "",
       gaster: { ...newState().gaster, ...(saved.gaster || {}) },
+      duodenum: { ...newState().duodenum, ...(saved.duodenum || {}) },
       ganas: saved.ganas === true,
     };
   } catch {
@@ -43,7 +44,7 @@ function save() {
 }
 
 // ---------- rendering ----------
-const WIDE = new Set(["lp"]);
+const WIDE = new Set(["lp", "d_villi", "d_brunner"]);
 
 function radios(i, field, value) {
   const items = OPTIONS[field].map(([v, label, extra]) => {
@@ -98,14 +99,17 @@ function siteHTML(s, i) {
   } else {
     const cells = `<div class="opts">` + OPTIONS.cells.map(([v, l]) =>
       `<label class="opt"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
+    const duo = s.tipe === "duodenum";
     rows = `
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
     ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
+    ${duo ? row("Villi", radios(i, "d_villi", s.d_villi)) : ""}
     ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
     ${row("Atrofi", radios(i, "atrofi", s.atrofi))}
     ${row("Distorsi", radios(i, "distorsi", s.distorsi))}
     ${row("Displasia", radios(i, "displasia", s.displasia))}
     ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
+    ${duo ? row("Kelenjar Brunner", radios(i, "d_brunner", s.d_brunner)) : ""}
     ${row("Lamina propria", radios(i, "lp", s.lp))}
     ${row("Sebukan", cells)}
     ${eosRow("Hitung eosinofil")}`;
@@ -141,6 +145,9 @@ function renderForm() {
     GASTER_DX.map((d) => `<option${d === state.gaster.dx ? " selected" : ""}>${esc(d)}</option>`).join("");
   $("#g-erosi").checked = state.gaster.erosi;
   $("#g-pan").checked = state.gaster.pan;
+  $("#d-dx").innerHTML = `<option value="">-- diagnosis --</option>` +
+    DUODENUM_DX.map((d) => `<option${d === state.duodenum.dx ? " selected" : ""}>${esc(d)}</option>`).join("");
+  $("#d-erosi").checked = state.duodenum.erosi;
   $("#ganas").checked = state.ganas;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
   renderOutput();
@@ -156,7 +163,10 @@ function renderOutput() {
   $("#out-eos").value = eosSummary(state);
   $("#out-ibd").value = assessmentText(state);
   $("#out-gaster").value = gasterConclusion(state);
-  const lower = hasLower(state), gaster = hasGaster(state);
+  $("#out-duodenum").value = duodenumConclusion(state);
+  const lower = hasLower(state), gaster = hasGaster(state), duo = hasDuodenum(state);
+  $("#duodenum-panel").hidden = !duo;
+  $("#box-duodenum").hidden = !duo;
   $("#ibd-panel").hidden = !lower;
   $("#box-ibd").hidden = !lower;
   $("#gaster-panel").hidden = !gaster;
@@ -189,6 +199,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "g-dx") { state.gaster.dx = t.value; return renderOutput(); }
   if (t.id === "g-erosi") { state.gaster.erosi = t.checked; return renderOutput(); }
   if (t.id === "g-pan") { state.gaster.pan = t.checked; return renderOutput(); }
+  if (t.id === "d-dx") { state.duodenum.dx = t.value; return renderOutput(); }
+  if (t.id === "d-erosi") { state.duodenum.erosi = t.checked; return renderOutput(); }
   if (t.dataset.crit) {
     const list = state[t.dataset.crit];
     state[t.dataset.crit] = t.checked ? [...new Set([...list, t.value])] : list.filter((v) => v !== t.value);
@@ -242,7 +254,7 @@ document.addEventListener("click", (e) => {
     renderForm();
     notice("Formulir direset.");
   } else if (b.dataset.copy) {
-    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state) }[b.dataset.copy];
+    const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state), duodenum: duodenumConclusion(state) }[b.dataset.copy];
     copyText(text, b);
   }
 });

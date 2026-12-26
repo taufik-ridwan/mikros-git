@@ -197,3 +197,45 @@ test("gastric conclusion", () => {
   s.gaster = { dx: "Mild chronic gastritis", erosi: false, pan: false };
   assert.equal(gasterConclusion(s), "(*) Gaster, biopsy: Mild chronic gastritis");
 });
+
+// ---------- duodenum ----------
+import { duodenumConclusion, hasDuodenum } from "../public/ibd/generator.js";
+
+test("duodenum example from the coding file", () => {
+  assert.equal(
+    siteText(site({ tipe: "duodenum", d_villi: "sebagian", atrofi: "ada", distorsi: "ada", d_brunner: "normal", cells: ["sel plasma", "histiosit", "eosinofil"], eos: ["14", "14", "14"] })),
+    "Satu fragmen jaringan mukosa usus tipe duodenum dengan muskularis mukosa. Villi sebagian mendatar (blunting). Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Didapatkan kelenjar Brunner tanpa kelainan bermakna. Lamina propria disebuk limfosit disertai sebukan sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 14/HPF.",
+  );
+});
+
+test("duodenum villi and Brunner options, both wording styles", () => {
+  const t = (over) => siteText(site({ tipe: "duodenum", ...over }));
+  assert.match(t({ d_villi: "blunting" }), /muskularis mukosa\. Didapatkan villous blunting\. Epitel/);
+  assert.match(t({ d_villi: "blunting fokal" }), /Didapatkan villous blunting fokal\./);
+  assert.match(t({ d_villi: "tidak" }), /Tidak didapatkan gambaran villous blunting\./);
+  assert.match(t({ d_villi: "umumnya" }), /Villi pada umumnya mendatar \(blunting\)\./);
+  assert.match(t({ d_brunner: "hiperplasia", neutrofil: "kurang" }), /kurang dari 50% kelenjar\. Didapatkan hiperplasia kelenjar Brunner\. Lamina/);
+  assert.match(t({ d_brunner: "tidak" }), /Tidak didapatkan kelenjar Brunner\./);
+});
+
+test("villi and Brunner never appear for colon even if set", () => {
+  const t = siteText(site({ tipe: "kolon", d_villi: "blunting", d_brunner: "normal" }));
+  assert.doesNotMatch(t, /villous|Brunner/);
+});
+
+test("upper GI series: gaster + bulbus + duodenum + ileum", () => {
+  const s = newState();
+  s.sites = [
+    gsite({ lokasi: "antrum", eos: ["2", "2", "2"] }),
+    site({ tipe: "duodenum", lokasi: "bulbus", eos: ["8", "8", "8"] }),
+    site({ tipe: "duodenum", lokasi: "pars II duodenum", eos: ["12", "12", "12"] }),
+    site({ tipe: "ileum", lokasi: "ileum" }),
+  ];
+  assert.equal(eosSummary(s), "- Eosinophil count: 2/HPF (antrum), 8/HPF (bulbus), 12/HPF (pars II duodenum)");
+  assert.ok(hasDuodenum(s) && hasGaster(s) && hasLower(s));
+  s.duodenum = { dx: "Mild chronic active duodenitis", erosi: false };
+  assert.equal(duodenumConclusion(s), "(*) Duodenum, biopsies: Mild chronic active duodenitis");
+  s.sites = s.sites.filter((x) => x.lokasi !== "bulbus");
+  s.duodenum.erosi = true;
+  assert.equal(duodenumConclusion(s), "(*) Duodenum, biopsy: Mild chronic active duodenitis, with mucosal erosion");
+});

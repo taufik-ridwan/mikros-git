@@ -28,7 +28,7 @@ export const OPTIONS = {
   tipe: [
     ["esofagus", "Esofagus / LES (belum dibuat)", { group: ATAS, disabled: true }],
     ["gaster", "Gaster", { group: ATAS }],
-    ["duodenum", "Duodenum (belum dibuat)", { group: ATAS, disabled: true }],
+    ["duodenum", "Duodenum", { group: ATAS }],
     ["ileum", "Ileum", { group: BAWAH }],
     ["kolon", "Kolon", { group: BAWAH }],
     ["rektum", "Rektum", { group: BAWAH }],
@@ -46,6 +46,20 @@ export const OPTIONS = {
     ["agregat", "Membentuk agregat limfoid"],
   ],
   cells: [["neutrofil", "Neutrofil"], ["sel plasma", "Sel plasma"], ["histiosit", "Histiosit"], ["eosinofil", "Eosinofil"]],
+
+  // duodenum
+  d_villi: [
+    ["blunting", "Didapatkan villous blunting"],
+    ["blunting fokal", "Didapatkan villous blunting fokal"],
+    ["tidak", "Tidak didapatkan gambaran villous blunting"],
+    ["sebagian", "Villi sebagian mendatar (blunting)"],
+    ["umumnya", "Villi pada umumnya mendatar (blunting)"],
+  ],
+  d_brunner: [
+    ["normal", "Kelenjar Brunner tanpa kelainan bermakna"],
+    ["hiperplasia", "Hiperplasia kelenjar Brunner"],
+    ["tidak", "Tidak didapatkan kelenjar Brunner"],
+  ],
 
   // gaster
   g_jenis: [["antral", "Antral"], ["fundik", "Fundik"], ["antral-fundik", "Antral-fundik"], ["kardia", "Kardia"]],
@@ -78,6 +92,15 @@ export const GASTER_DX = [
   "Severe chronic active gastritis",
 ];
 
+export const DUODENUM_DX = [
+  "Mild chronic duodenitis",
+  "Moderate chronic duodenitis",
+  "Severe chronic duodenitis",
+  "Mild chronic active duodenitis",
+  "Moderate chronic active duodenitis",
+  "Severe chronic active duodenitis",
+];
+
 export function newSite() {
   return {
     lokasi: "",
@@ -94,6 +117,9 @@ export function newSite() {
     neutrofil: "",
     lp: "",
     cells: [],
+    // duodenum
+    d_villi: "",
+    d_brunner: "",
     // gaster
     g_jenis: "",
     g_ci: "",
@@ -112,12 +138,14 @@ export function newState() {
     minor: [],
     kategori: "",
     gaster: { dx: "", erosi: false, pan: false },
+    duodenum: { dx: "", erosi: false },
     ganas: false,
   };
 }
 
 export const hasLower = (state) => state.sites.some((s) => LOWER.has(s.tipe));
 export const hasGaster = (state) => state.sites.some((s) => s.tipe === "gaster");
+export const hasDuodenum = (state) => state.sites.some((s) => s.tipe === "duodenum");
 
 // "a", "a dan b", "a, b dan c"
 export function joinList(items, last = "dan") {
@@ -163,13 +191,29 @@ function laminaSentence(s) {
   return out + ".";
 }
 
+const VILLI = {
+  blunting: "Didapatkan villous blunting.",
+  "blunting fokal": "Didapatkan villous blunting fokal.",
+  tidak: "Tidak didapatkan gambaran villous blunting.",
+  sebagian: "Villi sebagian mendatar (blunting).",
+  umumnya: "Villi pada umumnya mendatar (blunting).",
+};
+const BRUNNER = {
+  normal: "Didapatkan kelenjar Brunner tanpa kelainan bermakna.",
+  hiperplasia: "Didapatkan hiperplasia kelenjar Brunner.",
+  tidak: "Tidak didapatkan kelenjar Brunner.",
+};
+
 function ususText(s) {
+  const duo = s.tipe === "duodenum";
   const out = [];
   if (s.fragmen && s.tipe && s.mm) out.push(`${s.fragmen} fragmen jaringan mukosa usus tipe ${s.tipe} ${s.mm} muskularis mukosa.`);
+  if (duo && s.d_villi) out.push(VILLI[s.d_villi]);
   if (s.epitel) out.push(`Epitel mukosa ${s.epitel}.`);
   out.push(glandsSentence(s));
   if (s.neutrofil === "kurang") out.push("Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar.");
   if (s.neutrofil === "lebih") out.push("Didapatkan infiltrasi neutrofil pada lebih dari 50% kelenjar.");
+  if (duo && s.d_brunner) out.push(BRUNNER[s.d_brunner]);
   out.push(laminaSentence(s));
   const avg = eosAverage(s.eos);
   if (avg) out.push(`Hitung jumlah eosinofil: ${avg.value}/HPF.`);
@@ -240,5 +284,14 @@ export function gasterConclusion(state) {
   let out = `(*) Gaster, ${n === 1 ? "biopsy" : "biopsies"}: ${g.dx}`;
   if (g.erosi) out += ", with mucosal erosion";
   if (g.pan) out += ", pangastritis";
+  return out;
+}
+
+export function duodenumConclusion(state) {
+  const d = state.duodenum || {};
+  if (!d.dx) return "";
+  const n = state.sites.filter((s) => s.tipe === "duodenum").length;
+  let out = `(*) Duodenum, ${n === 1 ? "biopsy" : "biopsies"}: ${d.dx}`;
+  if (d.erosi) out += ", with mucosal erosion";
   return out;
 }

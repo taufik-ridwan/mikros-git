@@ -36,6 +36,14 @@
           </div></td></tr>
         </table>
 
+        <table class="box" id="duodenum-panel" hidden>
+          <tr><th colspan="2" class="head">Kesimpulan duodenum</th></tr>
+          <tr><th><label for="d-dx">Diagnosis</label></th><td><select id="d-dx"></select></td></tr>
+          <tr><th>Tambahan</th><td><div class="list">
+            <label class="opt"><input type="checkbox" id="d-erosi"><span>with mucosal erosion</span></label>
+          </div></td></tr>
+        </table>
+
         <table class="box" id="ibd-panel" hidden>
           <tr><th colspan="2" class="head">Asesmen IBD</th></tr>
           <tr><th>Kriteria mayor</th><td><div class="list" id="major"></div></td></tr>
@@ -62,6 +70,10 @@
       <table class="box out" id="box-gaster" hidden>
         <tr><th class="head">Kesimpulan gaster</th></tr>
         <tr><td><textarea id="out-gaster" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="gaster">Salin</button></div></td></tr>
+      </table>
+      <table class="box out" id="box-duodenum" hidden>
+        <tr><th class="head">Kesimpulan duodenum</th></tr>
+        <tr><td><textarea id="out-duodenum" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="duodenum">Salin</button></div></td></tr>
       </table>
       <table class="box out" id="box-ibd" hidden>
         <tr><th class="head">Asesmen IBD</th></tr>
