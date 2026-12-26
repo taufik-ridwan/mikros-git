@@ -4,67 +4,67 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Deskripsi mikroskopis IBD · Mikros</title>
-  <meta name="description" content="Menyusun deskripsi mikroskopis biopsi kolon, ileum dan rektum untuk evaluasi IBD.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap">
+  <title>Deskripsi Mikroskopis IBD - Mikros</title>
   <link rel="stylesheet" href="/ibd/ibd.css">
   <script type="module" src="/ibd/ibd.js"></script>
 </head>
 <body>
-  <header class="bar">
-    <a class="home" href="/" rel="home">Mikros</a>
-    <h1>Deskripsi mikroskopis IBD</h1>
-    <button type="button" class="quiet" id="reset">Kosongkan formulir</button>
-  </header>
+  <div class="navbar">
+    <div class="container">
+      <a class="brand" href="/" rel="home">Mikros</a>
+      <span class="nav-title">Deskripsi Mikroskopis IBD</span>
+    </div>
+  </div>
 
-  <main class="layout">
+  <div class="container layout">
     <form class="form" id="form" autocomplete="off" onsubmit="return false">
       <div id="sites"></div>
-      <button type="button" class="add" id="add-site">Tambah lokasi biopsi</button>
+      <p><button type="button" class="btn" id="add-site">+ Tambah lokasi</button></p>
 
-      <section class="panel" aria-labelledby="ibd-h">
-        <h2 id="ibd-h">Asesmen IBD</h2>
-        <fieldset class="checks">
-          <legend>Kriteria mayor</legend>
-          <div id="major"></div>
-        </fieldset>
-        <fieldset class="checks">
-          <legend>Kriteria minor</legend>
-          <div id="minor"></div>
-        </fieldset>
-        <label class="row-select">
-          <span>Kategori</span>
-          <select id="kategori"></select>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" id="ganas">
-          <span>Tambahkan “Tidak didapatkan tanda ganas.”</span>
-        </label>
-      </section>
+      <div class="panel">
+        <div class="panel-heading">Asesmen IBD</div>
+        <div class="panel-body">
+          <div class="group">
+            <div class="group-label">Kriteria mayor</div>
+            <div id="major"></div>
+          </div>
+          <div class="group">
+            <div class="group-label">Kriteria minor</div>
+            <div id="minor"></div>
+          </div>
+          <div class="group">
+            <label class="group-label" for="kategori">Kategori</label>
+            <select id="kategori"></select>
+          </div>
+          <div class="group">
+            <div class="group-label">Penutup</div>
+            <label class="check"><input type="checkbox" id="ganas"> Tidak didapatkan tanda ganas.</label>
+          </div>
+        </div>
+      </div>
+
+      <p><button type="button" class="btn btn-danger" id="reset">Reset formulir</button></p>
     </form>
 
-    <aside class="output" aria-label="Hasil">
-      <section class="out">
-        <div class="out-head"><h2>Mikroskopis</h2><button type="button" class="copy" data-copy="micro">Salin</button></div>
-        <pre id="out-micro"></pre>
-      </section>
-      <section class="out">
-        <div class="out-head"><h2>Eosinophil count</h2><button type="button" class="copy" data-copy="eos">Salin</button></div>
-        <pre id="out-eos"></pre>
-      </section>
-      <section class="out">
-        <div class="out-head"><h2>Asesmen IBD</h2><button type="button" class="copy" data-copy="ibd">Salin</button></div>
-        <pre id="out-ibd"></pre>
-      </section>
-      <p class="note">Isian tersimpan otomatis di browser ini saja dan tidak dikirim ke mana pun. Jangan masukkan identitas pasien.</p>
-    </aside>
-  </main>
+    <div class="output">
+      <div class="panel">
+        <div class="panel-heading">Mikroskopis <button type="button" class="btn btn-primary btn-sm" data-copy="micro">Salin</button></div>
+        <pre class="panel-body" id="out-micro"></pre>
+      </div>
+      <div class="panel">
+        <div class="panel-heading">Eosinophil count <button type="button" class="btn btn-primary btn-sm" data-copy="eos">Salin</button></div>
+        <pre class="panel-body" id="out-eos"></pre>
+      </div>
+      <div class="panel">
+        <div class="panel-heading">Asesmen IBD <button type="button" class="btn btn-primary btn-sm" data-copy="ibd">Salin</button></div>
+        <pre class="panel-body" id="out-ibd"></pre>
+      </div>
+    </div>
+  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <div class="alert" id="toast" role="status" aria-live="polite" hidden>
     <span id="toast-text"></span>
-    <button type="button" id="toast-action"></button>
+    <button type="button" class="btn btn-sm" id="toast-action"></button>
   </div>
 </body>
 </html>

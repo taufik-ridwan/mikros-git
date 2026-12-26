@@ -1,29 +1,33 @@
 import {
   OPTIONS, MAJOR, MINOR, KATEGORI, LETTERS,
-  newSite, newState, tipeForLokasi, eosAverage,
+  newSite, newState, eosAverage,
   microscopicText, eosSummary, assessmentText,
 } from "./generator.js";
 
-const KEY = "mikros.ibd.v1";
+const KEY = "mikros.ibd.v2";
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const slug = (v) => v.replace(/\W+/g, "_");
 
 // ---------- state ----------
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return newState();
-    const saved = JSON.parse(raw);
-    const base = newState();
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (!saved) return newState();
     const sites = Array.isArray(saved.sites) && saved.sites.length
-      ? saved.sites.map((s) => ({ ...newSite(), ...s, cells: Array.isArray(s.cells) ? s.cells : [], eos: Array.isArray(s.eos) ? s.eos.slice(0, 3) : ["", "", ""] }))
-      : base.sites;
+      ? saved.sites.map((s) => ({
+          ...newSite(),
+          ...s,
+          cells: Array.isArray(s.cells) ? s.cells : [],
+          eos: Array.isArray(s.eos) ? s.eos.slice(0, 3) : ["", "", ""],
+        }))
+      : [newSite()];
     return {
       sites,
       major: Array.isArray(saved.major) ? saved.major : [],
       minor: Array.isArray(saved.minor) ? saved.minor : [],
       kategori: typeof saved.kategori === "string" ? saved.kategori : "",
-      ganas: typeof saved.ganas === "boolean" ? saved.ganas : true,
+      ganas: saved.ganas === true,
     };
   } catch {
     return newState();
@@ -38,61 +42,63 @@ function save() {
 }
 
 // ---------- rendering ----------
-function seg(name, field, value, i) {
-  const opts = OPTIONS[field].map(([v, label, extra]) => {
-    const id = `${name}-${field}-${v.replace(/\W+/g, "_")}`;
-    const dis = extra?.disabled ? " disabled" : "";
-    return `<input type="radio" id="${id}" name="${name}-${field}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis}><label for="${id}"${dis ? ' class="off"' : ""}>${esc(label)}</label>`;
+function radios(i, field, value) {
+  return OPTIONS[field].map(([v, label, extra]) => {
+    const dis = extra?.disabled;
+    return `<label class="radio${dis ? " disabled" : ""}"><input type="radio" name="s${i}-${field}" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis ? " disabled" : ""}>${esc(label)}</label>`;
   }).join("");
-  return `<div class="seg" role="radiogroup">${opts}</div>`;
 }
 
 function row(label, control) {
-  return `<div class="row"><span class="label">${label}</span>${control}</div>`;
+  return `<div class="row"><div class="row-label">${label}</div><div>${control}</div></div>`;
 }
 
 function siteHTML(s, i) {
-  const n = `s${i}`;
-  const lokasi = OPTIONS.lokasi.map(([v, l]) => `<option value="${esc(v)}"${v === s.lokasi ? " selected" : ""}>${esc(l)}</option>`).join("");
-  const cells = OPTIONS.cells.map(([v, l]) => {
-    const id = `${n}-cell-${v.replace(/\W+/g, "_")}`;
-    return `<input type="checkbox" id="${id}" data-site="${i}" data-field="cells" value="${esc(v)}"${s.cells.includes(v) ? " checked" : ""}><label for="${id}">${esc(l)}</label>`;
-  }).join("");
+  const lokasi = `<option value="">Pilih lokasi</option>` +
+    OPTIONS.lokasi.map(([v, l]) => `<option value="${esc(v)}"${v === s.lokasi ? " selected" : ""}>${esc(l)}</option>`).join("");
+  const cells = OPTIONS.cells.map(([v, l]) =>
+    `<label class="check"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}>${esc(l)}</label>`).join("");
   const eos = s.eos.map((v, k) =>
     `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join("");
   const only = state.sites.length === 1;
   return `
-  <section class="site" aria-labelledby="${n}-h">
-    <div class="site-head">
-      <h2 id="${n}-h" class="letter">${LETTERS[i]}</h2>
-      <label class="lokasi"><span>Lokasi</span><select data-site="${i}" data-field="lokasi">${lokasi}</select></label>
-      <div class="site-actions">
-        <button type="button" class="quiet" data-act="dup" data-site="${i}">Duplikat</button>
-        <button type="button" class="quiet" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
-      </div>
+  <div class="panel site" id="site-${i}">
+    <div class="panel-heading">
+      <span>Lokasi ${LETTERS[i]}</span>
+      <span class="site-tools">
+        <select data-site="${i}" data-field="lokasi" aria-label="Lokasi ${LETTERS[i]}">${lokasi}</select>
+        <button type="button" class="btn btn-sm" data-act="dup" data-site="${i}">Duplikat</button>
+        <button type="button" class="btn btn-sm" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
+      </span>
     </div>
-    ${row("Tipe mukosa", seg(n, "tipe", s.tipe, i))}
-    ${row("Jumlah fragmen", seg(n, "fragmen", s.fragmen, i))}
-    ${row("Muskularis mukosa", seg(n, "mm", s.mm, i))}
-    ${row("Epitel mukosa", seg(n, "epitel", s.epitel, i))}
-    ${row("Atrofi", seg(n, "atrofi", s.atrofi, i))}
-    ${row("Distorsi", seg(n, "distorsi", s.distorsi, i))}
-    ${row("Displasia", seg(n, "displasia", s.displasia, i))}
-    ${row("Infiltrasi neutrofil", seg(n, "neutrofil", s.neutrofil, i))}
-    ${row("Lamina propria (limfosit)", seg(n, "lp", s.lp, i))}
-    ${row("Disertai sebukan", `<div class="seg multi">${cells}</div>`)}
-    ${row("Hitung eosinofil", `<div class="eos">${eos}<output id="${n}-avg"></output></div>`)}
-  </section>`;
+    <div class="panel-body">
+      ${row("Tipe mukosa", radios(i, "tipe", s.tipe))}
+      ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
+      ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
+      ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
+      ${row("Atrofi", radios(i, "atrofi", s.atrofi))}
+      ${row("Distorsi", radios(i, "distorsi", s.distorsi))}
+      ${row("Displasia", radios(i, "displasia", s.displasia))}
+      ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
+      ${row("Lamina propria", radios(i, "lp", s.lp))}
+      ${row("Sebukan", cells)}
+      ${row("Hitung eosinofil", `<div class="eos">${eos}<output id="s${i}-avg"></output></div>`)}
+    </div>
+  </div>`;
+}
+
+function checkList(list, key, chosen) {
+  return list.map((c, k) =>
+    `<label class="check"><input type="checkbox" id="${key}${k}" data-crit="${key}" value="${esc(c)}"${chosen.includes(c) ? " checked" : ""}>${esc(c)}</label>`).join("");
 }
 
 function renderForm() {
   $("#sites").innerHTML = state.sites.map(siteHTML).join("");
-  $("#major").innerHTML = MAJOR.map((c, k) => `<input type="checkbox" id="mj${k}" data-crit="major" value="${esc(c)}"${state.major.includes(c) ? " checked" : ""}><label for="mj${k}">${esc(c)}</label>`).join("");
-  $("#minor").innerHTML = MINOR.map((c, k) => `<input type="checkbox" id="mn${k}" data-crit="minor" value="${esc(c)}"${state.minor.includes(c) ? " checked" : ""}><label for="mn${k}">${esc(c)}</label>`).join("");
-  $("#kategori").innerHTML = `<option value="">Belum dipilih</option>` +
+  $("#major").innerHTML = checkList(MAJOR, "major", state.major);
+  $("#minor").innerHTML = checkList(MINOR, "minor", state.minor);
+  $("#kategori").innerHTML = `<option value="">Pilih kategori</option>` +
     KATEGORI.map((k) => `<option${k === state.kategori ? " selected" : ""}>${esc(k)}</option>`).join("");
   $("#ganas").checked = state.ganas;
-  $("#add-site").textContent = state.sites.length >= LETTERS.length ? "Batas lokasi tercapai" : `Tambah lokasi ${LETTERS[state.sites.length]}`;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
   renderOutput();
 }
@@ -100,23 +106,34 @@ function renderForm() {
 function renderOutput() {
   state.sites.forEach((s, i) => {
     const el = document.getElementById(`s${i}-avg`);
-    if (!el) return;
     const avg = eosAverage(s.eos);
-    el.textContent = avg ? `= ${avg.value}/HPF${avg.fields < 3 ? ` (dari ${avg.fields} lapang pandang)` : ""}` : "";
+    if (el) el.textContent = avg ? `= ${avg.value}/HPF` : "";
   });
   $("#out-micro").textContent = microscopicText(state);
-  const eos = eosSummary(state);
-  $("#out-eos").textContent = eos || "Isi hitung eosinofil untuk membuat ringkasan.";
-  $("#out-eos").classList.toggle("empty", !eos);
+  $("#out-eos").textContent = eosSummary(state);
   $("#out-ibd").textContent = assessmentText(state);
   save();
 }
 
 // ---------- events ----------
-document.addEventListener("input", onChange);
-document.addEventListener("change", onChange);
+// A second click on a chosen radio clears it.
+let wasChecked = null;
+document.addEventListener("pointerdown", (e) => {
+  const input = e.target.closest("label")?.querySelector('input[type="radio"]') ||
+    (e.target.matches?.('input[type="radio"]') ? e.target : null);
+  wasChecked = input && input.checked ? input : null;
+});
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.matches?.('input[type="radio"]') && t === wasChecked) {
+    t.checked = false;
+    wasChecked = null;
+    state.sites[+t.dataset.site][t.dataset.field] = "";
+    renderOutput();
+  }
+});
 
-function onChange(e) {
+document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "kategori") { state.kategori = t.value; return renderOutput(); }
   if (t.id === "ganas") { state.ganas = t.checked; return renderOutput(); }
@@ -125,27 +142,20 @@ function onChange(e) {
     state[t.dataset.crit] = t.checked ? [...new Set([...list, t.value])] : list.filter((v) => v !== t.value);
     return renderOutput();
   }
-  if (t.dataset.site === undefined || !t.dataset.field) return;
+  if (t.dataset.site === undefined || !t.dataset.field || t.dataset.field === "eos") return;
   const s = state.sites[+t.dataset.site];
   const f = t.dataset.field;
-  if (f === "cells") {
-    s.cells = t.checked ? [...new Set([...s.cells, t.value])] : s.cells.filter((v) => v !== t.value);
-  } else if (f === "eos") {
-    s.eos[+t.dataset.k] = t.value;
-  } else if (f === "lokasi") {
-    if (e.type !== "change") return;
-    s.lokasi = t.value;
-    const tipe = tipeForLokasi(t.value);
-    if (tipe && tipe !== s.tipe) {
-      s.tipe = tipe;
-      const radio = document.getElementById(`s${t.dataset.site}-tipe-${tipe}`);
-      if (radio) radio.checked = true;
-    }
-  } else {
-    s[f] = t.value;
-  }
+  if (f === "cells") s.cells = t.checked ? [...new Set([...s.cells, t.value])] : s.cells.filter((v) => v !== t.value);
+  else s[f] = t.value;
   renderOutput();
-}
+});
+
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.field !== "eos") return;
+  state.sites[+t.dataset.site].eos[+t.dataset.k] = t.value;
+  renderOutput();
+});
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -167,12 +177,14 @@ document.addEventListener("click", (e) => {
     undoState = structuredClone(state);
     state.sites.splice(i, 1);
     renderForm();
-    toast(`Lokasi ${LETTERS[i]} dihapus.`, "Urungkan", restore);
+    notice(`Lokasi ${LETTERS[i]} dihapus.`);
   } else if (b.id === "reset") {
     undoState = structuredClone(state);
     state = newState();
     renderForm();
-    toast("Formulir dikosongkan.", "Urungkan", restore);
+    notice("Formulir direset.");
+  } else if (b.id === "toast-action") {
+    restore();
   } else if (b.dataset.copy) {
     const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state) }[b.dataset.copy];
     copyText(text, b);
@@ -180,9 +192,9 @@ document.addEventListener("click", (e) => {
 });
 
 function focusSite(i) {
-  const head = document.getElementById(`s${i}-h`);
-  head?.closest(".site")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-  head?.closest(".site")?.querySelector("select")?.focus({ preventScroll: true });
+  const el = document.getElementById(`site-${i}`);
+  el?.scrollIntoView({ block: "start" });
+  el?.querySelector("select")?.focus({ preventScroll: true });
 }
 
 function restore() {
@@ -190,7 +202,7 @@ function restore() {
   state = undoState;
   undoState = null;
   renderForm();
-  hideToast();
+  $("#toast").hidden = true;
 }
 
 async function copyText(text, button) {
@@ -204,21 +216,17 @@ async function copyText(text, button) {
     document.execCommand("copy");
     ta.remove();
   }
-  const old = button.textContent;
-  button.textContent = "Tersalin";
-  setTimeout(() => (button.textContent = old), 1400);
+  button.textContent = "Disalin";
+  setTimeout(() => (button.textContent = "Salin"), 1200);
 }
 
-let toastTimer;
-function toast(text, action, fn) {
+let timer;
+function notice(text) {
   $("#toast-text").textContent = text;
-  const btn = $("#toast-action");
-  btn.textContent = action;
-  btn.onclick = fn;
+  $("#toast-action").textContent = "Batalkan";
   $("#toast").hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 8000);
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("#toast").hidden = true), 8000);
 }
-function hideToast() { $("#toast").hidden = true; }
 
 renderForm();

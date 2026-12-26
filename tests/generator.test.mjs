@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  siteText, microscopicText, eosSummary, assessmentText, eosAverage, newSite, newState, tipeForLokasi,
+  siteText, microscopicText, eosSummary, assessmentText, eosAverage, newSite, newState
 } from "../public/ibd/generator.js";
 
-const site = (over) => ({ ...newSite(), ...over });
+const FILLED = { tipe: "kolon", fragmen: "Satu", mm: "dengan", epitel: "relatif utuh", atrofi: "tidak", distorsi: "tidak", displasia: "tidak", neutrofil: "tidak", lp: "limfosit" };
+const site = (over) => ({ ...newSite(), ...FILLED, ...over });
 const allCells = ["neutrofil", "sel plasma", "histiosit", "eosinofil"];
 
 // Example fragments A–F from the brief. Stray commas fixed; B normalised to "disertai sebukan".
@@ -39,10 +40,16 @@ for (const [label, [over, expected]] of Object.entries(EXAMPLES)) {
   test(`example fragment ${label}`, () => assert.equal(siteText(site(over)), expected));
 }
 
-test("defaults: nothing present, lymphocytes only, no count yet", () => {
+test("nothing is preselected and unanswered fields write nothing", () => {
+  const blank = newSite();
+  for (const k of ["tipe", "fragmen", "mm", "epitel", "atrofi", "distorsi", "displasia", "neutrofil", "lp"]) assert.equal(blank[k], "");
+  assert.equal(newState().ganas, false);
+  assert.equal(siteText(blank), "");
+  assert.equal(microscopicText(newState()), "Sediaan menunjukkan:\nA.");
+  assert.equal(siteText({ ...blank, epitel: "erosif", atrofi: "ada" }), "Epitel mukosa erosif.");
   assert.equal(
-    siteText(newSite()),
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar tanpa atrofi, distorsi maupun displasia. Lamina propria disebuk limfosit. Hitung jumlah eosinofil: …/HPF.",
+    siteText(site({ eos: ["", "", ""] })),
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar tanpa atrofi, distorsi maupun displasia. Lamina propria disebuk limfosit.",
   );
 });
 
@@ -76,7 +83,8 @@ test("eosinophil average rounds to a whole number", () => {
 
 test("microscopic block with letters and closing line", () => {
   const s = newState();
-  s.sites.push(site({ tipe: "ileum" }));
+  s.ganas = true;
+  s.sites = [site({}), site({ tipe: "ileum" })];
   const t = microscopicText(s).split("\n");
   assert.equal(t[0], "Sediaan menunjukkan:");
   assert.match(t[1], /^A\. Satu fragmen/);
@@ -112,12 +120,8 @@ test("IBD assessment sentence", () => {
     assessmentText(s),
     "Asesmen IBD: 3 kriteria mayor (sebukan limfoplasmasitik transmukosal, distorsi kripta dan atrofi kripta); 1 kriteria minor (agregat limfoid), sehingga masuk kategori Favor IBD.",
   );
-  assert.equal(assessmentText(newState()), "Asesmen IBD: tidak didapatkan kriteria mayor; tidak didapatkan kriteria minor.");
-});
-
-test("lokasi sets mucosa type", () => {
-  assert.equal(tipeForLokasi("ileum"), "ileum");
-  assert.equal(tipeForLokasi("rectum"), "rektum");
-  assert.equal(tipeForLokasi("caecum"), "kolon");
-  assert.equal(tipeForLokasi(""), null);
+  assert.equal(assessmentText(newState()), "");
+  const m = newState();
+  m.major = ["distorsi kripta"];
+  assert.equal(assessmentText(m), "Asesmen IBD: 1 kriteria mayor (distorsi kripta); 0 kriteria minor.");
 });

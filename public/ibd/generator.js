@@ -4,8 +4,7 @@ export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 export const OPTIONS = {
   lokasi: [
-    ["", "Tidak diisi"],
-    ["ileum", "Ileum"],
+        ["ileum", "Ileum"],
     ["caecum", "Caecum"],
     ["ascending colon", "Ascending colon"],
     ["transverse colon", "Transverse colon"],
@@ -44,32 +43,25 @@ export const MAJOR = [
 export const MINOR = ["deplesi musin", "agregat limfoid", "granuloma", "metaplasia sel Paneth"];
 export const KATEGORI = ["Favor Non IBD", "Favor IBD", "Very likely IBD", "Very likely IBD, favor Crohn's disease"];
 
-const TIPE_FROM_LOKASI = { ileum: "ileum", rectum: "rektum" };
-
-export function tipeForLokasi(lokasi) {
-  if (!lokasi) return null;
-  return TIPE_FROM_LOKASI[lokasi] || "kolon";
-}
-
 export function newSite() {
   return {
     lokasi: "",
-    tipe: "kolon",
-    fragmen: "Satu",
-    mm: "dengan",
-    epitel: "relatif utuh",
-    atrofi: "tidak",
-    distorsi: "tidak",
-    displasia: "tidak",
-    neutrofil: "tidak",
-    lp: "limfosit",
+    tipe: "",
+    fragmen: "",
+    mm: "",
+    epitel: "",
+    atrofi: "",
+    distorsi: "",
+    displasia: "",
+    neutrofil: "",
+    lp: "",
     cells: [],
     eos: ["", "", ""],
   };
 }
 
 export function newState() {
-  return { sites: [newSite()], major: [], minor: [], kategori: "", ganas: true };
+  return { sites: [newSite()], major: [], minor: [], kategori: "", ganas: false };
 }
 
 // "a", "a dan b", "a, b dan c"
@@ -90,6 +82,7 @@ export function eosAverage(values) {
 }
 
 function glandsSentence(s) {
+  if (!s.atrofi || !s.distorsi || !s.displasia) return "";
   const parts = [
     { name: s.atrofi === "fokal" ? "atrofi fokal" : "atrofi", on: s.atrofi !== "tidak", base: "atrofi" },
     { name: "distorsi", on: s.distorsi === "ada", base: "distorsi" },
@@ -104,6 +97,7 @@ function glandsSentence(s) {
 }
 
 function laminaSentence(s) {
+  if (!s.lp) return "";
   let out = "Lamina propria disebuk limfosit";
   if (s.lp === "agregat") out += " yang membentuk agregat limfoid";
   if (s.lp === "sebagian") out += " yang sebagian membentuk agregat limfoid";
@@ -114,22 +108,21 @@ function laminaSentence(s) {
 }
 
 export function siteText(s) {
-  const out = [
-    `${s.fragmen} fragmen jaringan mukosa usus tipe ${s.tipe} ${s.mm} muskularis mukosa.`,
-    `Epitel mukosa ${s.epitel}.`,
-    glandsSentence(s),
-  ];
+  const out = [];
+  if (s.fragmen && s.tipe && s.mm) out.push(`${s.fragmen} fragmen jaringan mukosa usus tipe ${s.tipe} ${s.mm} muskularis mukosa.`);
+  if (s.epitel) out.push(`Epitel mukosa ${s.epitel}.`);
+  out.push(glandsSentence(s));
   if (s.neutrofil === "kurang") out.push("Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar.");
   if (s.neutrofil === "lebih") out.push("Didapatkan infiltrasi neutrofil pada lebih dari 50% kelenjar.");
   out.push(laminaSentence(s));
   const avg = eosAverage(s.eos);
-  out.push(`Hitung jumlah eosinofil: ${avg ? avg.value : "…"}/HPF.`);
-  return out.join(" ");
+  if (avg) out.push(`Hitung jumlah eosinofil: ${avg.value}/HPF.`);
+  return out.filter(Boolean).join(" ");
 }
 
 export function microscopicText(state) {
   const lines = ["Sediaan menunjukkan:"];
-  state.sites.forEach((s, i) => lines.push(`${LETTERS[i]}. ${siteText(s)}`));
+  state.sites.forEach((s, i) => lines.push(`${LETTERS[i]}. ${siteText(s)}`.trimEnd()));
   if (state.ganas) lines.push("Tidak didapatkan tanda ganas.");
   return lines.join("\n");
 }
@@ -149,8 +142,8 @@ export function eosSummary(state) {
 export function assessmentText(state) {
   const major = MAJOR.filter((c) => state.major.includes(c));
   const minor = MINOR.filter((c) => state.minor.includes(c));
-  const part = (list, kind) =>
-    list.length ? `${list.length} kriteria ${kind} (${joinList(list)})` : `tidak didapatkan kriteria ${kind}`;
+  if (!major.length && !minor.length && !state.kategori) return "";
+  const part = (list, kind) => (list.length ? `${list.length} kriteria ${kind} (${joinList(list)})` : `0 kriteria ${kind}`);
   let out = `Asesmen IBD: ${part(major, "mayor")}; ${part(minor, "minor")}`;
   if (state.kategori) out += `, sehingga masuk kategori ${state.kategori}`;
   return out + ".";
