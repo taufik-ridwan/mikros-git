@@ -9,53 +9,51 @@
   <script type="module" src="/ibd/ibd.js"></script>
 </head>
 <body>
-  <div id="wrap">
-    <div id="header">
-      <a href="/" rel="home">Mikros</a>
-      <div class="sub">Deskripsi Mikroskopis IBD</div>
-    </div>
+  <div id="header">
+    <a href="/" rel="home">Mikros</a>
+    <span class="sub">Deskripsi Mikroskopis IBD</span>
+  </div>
 
-    <div id="content">
+  <div id="main">
+    <div id="left">
       <div class="notice" id="toast" role="status" aria-live="polite" hidden>
         <span id="toast-text"></span> <a href="#" id="toast-action">Batalkan</a>
       </div>
 
       <form id="form" autocomplete="off" onsubmit="return false">
         <div id="sites"></div>
-        <p><button type="button" id="add-site">Tambah lokasi</button></p>
 
-        <fieldset>
-          <legend>Asesmen IBD</legend>
-          <table class="form-table">
-            <tr><th>Kriteria mayor</th><td id="major"></td></tr>
-            <tr><th>Kriteria minor</th><td id="minor"></td></tr>
-            <tr><th><label for="kategori">Kategori</label></th><td><select id="kategori"></select></td></tr>
-            <tr><th>Penutup</th><td><label><input type="checkbox" id="ganas"> Tidak didapatkan tanda ganas.</label></td></tr>
-          </table>
-        </fieldset>
+        <div class="actions">
+          <button type="button" id="add-site">Tambah lokasi</button>
+          <button type="button" id="reset">Reset formulir</button>
+        </div>
 
-        <p><button type="button" id="reset">Reset formulir</button></p>
+        <table class="box">
+          <tr><th colspan="2" class="head">Asesmen IBD</th></tr>
+          <tr><th>Kriteria mayor</th><td><div class="list" id="major"></div></td></tr>
+          <tr><th>Kriteria minor</th><td><div class="list" id="minor"></div></td></tr>
+          <tr><th><label for="kategori">Kategori</label></th><td><select id="kategori"></select></td></tr>
+          <tr><th>Penutup</th><td><label class="opt"><input type="checkbox" id="ganas"><span>Tidak didapatkan tanda ganas.</span></label></td></tr>
+        </table>
       </form>
-
-      <h2>Hasil</h2>
-      <fieldset>
-        <legend>Mikroskopis</legend>
-        <textarea id="out-micro" rows="10" readonly></textarea>
-        <p><button type="button" data-copy="micro">Salin</button></p>
-      </fieldset>
-      <fieldset>
-        <legend>Eosinophil count</legend>
-        <textarea id="out-eos" rows="2" readonly></textarea>
-        <p><button type="button" data-copy="eos">Salin</button></p>
-      </fieldset>
-      <fieldset>
-        <legend>Asesmen IBD</legend>
-        <textarea id="out-ibd" rows="3" readonly></textarea>
-        <p><button type="button" data-copy="ibd">Salin</button></p>
-      </fieldset>
     </div>
 
-    <div id="footer">&copy; 2026 pikapi-tf</div>
+    <div id="right">
+      <table class="box out">
+        <tr><th class="head">Mikroskopis</th></tr>
+        <tr><td><textarea id="out-micro" rows="12" readonly></textarea><div class="copy"><button type="button" data-copy="micro">Salin</button></div></td></tr>
+      </table>
+      <table class="box out">
+        <tr><th class="head">Eosinophil count</th></tr>
+        <tr><td><textarea id="out-eos" rows="2" readonly></textarea><div class="copy"><button type="button" data-copy="eos">Salin</button></div></td></tr>
+      </table>
+      <table class="box out">
+        <tr><th class="head">Asesmen IBD</th></tr>
+        <tr><td><textarea id="out-ibd" rows="4" readonly></textarea><div class="copy"><button type="button" data-copy="ibd">Salin</button></div></td></tr>
+      </table>
+    </div>
   </div>
+
+  <div id="footer">&copy; 2026 pikapi-tf</div>
 </body>
 </html>

@@ -42,11 +42,14 @@ function save() {
 }
 
 // ---------- rendering ----------
+const WIDE = new Set(["lp"]);
+
 function radios(i, field, value) {
-  return OPTIONS[field].map(([v, label, extra]) => {
+  const items = OPTIONS[field].map(([v, label, extra]) => {
     const dis = extra?.disabled;
-    return `<label${dis ? ' class="off"' : ""}><input type="radio" name="s${i}-${field}" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis ? " disabled" : ""}> ${esc(label)}</label>`;
+    return `<label class="opt${dis ? " off" : ""}"><input type="radio" name="s${i}-${field}" id="s${i}-${field}-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="${field}"${v === value ? " checked" : ""}${dis ? " disabled" : ""}><span>${esc(label)}</span></label>`;
   }).join("");
+  return `<div class="opts${WIDE.has(field) ? " wide" : ""}">${items}</div>`;
 }
 
 function row(label, control) {
@@ -54,47 +57,47 @@ function row(label, control) {
 }
 
 function siteHTML(s, i) {
-  const lokasi = `<option value="">-- pilih --</option>` +
+  const lokasi = `<option value="">-- lokasi --</option>` +
     OPTIONS.lokasi.map(([v, l]) => `<option value="${esc(v)}"${v === s.lokasi ? " selected" : ""}>${esc(l)}</option>`).join("");
-  const cells = OPTIONS.cells.map(([v, l]) =>
-    `<label><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}> ${esc(l)}</label>`).join("");
+  const cells = `<div class="opts">` + OPTIONS.cells.map(([v, l]) =>
+    `<label class="opt"><input type="checkbox" id="s${i}-cell-${slug(v)}" value="${esc(v)}" data-site="${i}" data-field="cells"${s.cells.includes(v) ? " checked" : ""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
   const eos = s.eos.map((v, k) =>
-    `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join(" ");
+    `<input type="number" inputmode="numeric" min="0" step="1" data-site="${i}" data-field="eos" data-k="${k}" value="${esc(v)}" aria-label="Lapang pandang ${k + 1}">`).join("");
   const only = state.sites.length === 1;
   return `
-  <fieldset class="site" id="site-${i}">
-    <legend>Lokasi ${LETTERS[i]}</legend>
-    <div class="site-tools">
-      <label>Lokasi biopsi: <select data-site="${i}" data-field="lokasi">${lokasi}</select></label>
-      <button type="button" data-act="dup" data-site="${i}">Duplikat</button>
-      <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
-    </div>
-    <table class="form-table">
-      ${row("Tipe mukosa", radios(i, "tipe", s.tipe))}
-      ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
-      ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
-      ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
-      ${row("Atrofi", radios(i, "atrofi", s.atrofi))}
-      ${row("Distorsi", radios(i, "distorsi", s.distorsi))}
-      ${row("Displasia", radios(i, "displasia", s.displasia))}
-      ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
-      ${row("Lamina propria", radios(i, "lp", s.lp))}
-      ${row("Sebukan", cells)}
-      ${row("Hitung eosinofil", `${eos}<span class="eos-avg" id="s${i}-avg"></span>`)}
-    </table>
-  </fieldset>`;
+  <table class="box site" id="site-${i}">
+    <tr><th colspan="2" class="head"><div class="head-row">
+      <span>Lokasi ${LETTERS[i]}</span>
+      <span class="head-tools">
+        <select data-site="${i}" data-field="lokasi" aria-label="Lokasi biopsi ${LETTERS[i]}">${lokasi}</select>
+        <button type="button" data-act="dup" data-site="${i}">Duplikat</button>
+        <button type="button" data-act="del" data-site="${i}"${only ? " disabled" : ""}>Hapus</button>
+      </span>
+    </div></th></tr>
+    ${row("Tipe mukosa", radios(i, "tipe", s.tipe))}
+    ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
+    ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
+    ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
+    ${row("Atrofi", radios(i, "atrofi", s.atrofi))}
+    ${row("Distorsi", radios(i, "distorsi", s.distorsi))}
+    ${row("Displasia", radios(i, "displasia", s.displasia))}
+    ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
+    ${row("Lamina propria", radios(i, "lp", s.lp))}
+    ${row("Sebukan", cells)}
+    ${row("Hitung eosinofil", `<div class="eos">${eos}<span class="eos-avg" id="s${i}-avg"></span></div>`)}
+  </table>`;
 }
 
 function checkList(list, key, chosen) {
   return list.map((c, k) =>
-    `<label><input type="checkbox" id="${key}${k}" data-crit="${key}" value="${esc(c)}"${chosen.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("");
+    `<label class="opt"><input type="checkbox" id="${key}${k}" data-crit="${key}" value="${esc(c)}"${chosen.includes(c) ? " checked" : ""}><span>${esc(c)}</span></label>`).join("");
 }
 
 function renderForm() {
   $("#sites").innerHTML = state.sites.map(siteHTML).join("");
   $("#major").innerHTML = checkList(MAJOR, "major", state.major);
   $("#minor").innerHTML = checkList(MINOR, "minor", state.minor);
-  $("#kategori").innerHTML = `<option value="">-- pilih --</option>` +
+  $("#kategori").innerHTML = `<option value="">-- kategori --</option>` +
     KATEGORI.map((k) => `<option${k === state.kategori ? " selected" : ""}>${esc(k)}</option>`).join("");
   $("#ganas").checked = state.ganas;
   $("#add-site").disabled = state.sites.length >= LETTERS.length;
