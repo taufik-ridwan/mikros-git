@@ -138,7 +138,7 @@ test("gastric example A from the coding file", () => {
     "Dua fragmen jaringan mukosa gaster tipe antral dengan sedikit muskularis mukosa. Epitel mukosa relatif utuh, dengan gambaran:",
     "- Chronic inflammation: (+)/ positive, mild",
     "- Neutrophil infiltration: (-)/ negative",
-    "- Eosinophil infiltration: (+)/ positive, count: 1/HPF",
+    "- Eosinophil infiltration: (+), count : 1/HPF",
     "- Atrophy: (-)/ negative",
     "- Dysplasia: (-)/ negative",
     "- Intestinal metaplasia: (-)/ negative",

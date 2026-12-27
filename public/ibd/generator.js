@@ -260,7 +260,7 @@ function gasterText(s) {
   if (s.g_ci) params.push(`- Chronic inflammation: ${graded(s.g_ci)}`);
   if (s.g_neut) params.push(`- Neutrophil infiltration: ${graded(s.g_neut)}`);
   const avg = eosAverage(s.eos);
-  if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `(+)/ positive, count: ${avg.value}/HPF`}`);
+  if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `(+), count : ${avg.value}/HPF`}`);
   if (s.g_atrofi) params.push(`- Atrophy: ${graded(s.g_atrofi)}`);
   if (s.g_displasia) params.push(`- Dysplasia: ${graded(s.g_displasia)}`);
   if (s.g_im) params.push(`- Intestinal metaplasia: ${s.g_im === "pos" ? "(+)/ positive" : NEG}`);
