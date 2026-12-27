@@ -94,7 +94,7 @@ textarea {
 }
 .copy { text-align: right; margin-top: 4px; }
 
-.actions { display: flex; gap: 6px; margin: 0 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 
 .notice {
   margin: 0 0 12px;

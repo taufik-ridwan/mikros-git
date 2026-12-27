@@ -287,3 +287,67 @@ test("full series: LES + antrum + bulbus + pars II + ileum", () => {
   assert.match(lines[1], /^A\. Satu fragmen jaringan mukosa esofagus/);
   assert.match(lines[2], /^B\. Dua fragmen jaringan mukosa gaster/);
 });
+
+// ---------- export / import ----------
+import { exportState, importState, normalizeState, exportFileName } from "../public/ibd/generator.js";
+
+const mixedState = () => {
+  const s = newState();
+  s.sites = [
+    esite({ lokasi: "LES" }),
+    gsite({ lokasi: "antrum" }),
+    site({ tipe: "duodenum", lokasi: "bulbus", d_villi: "sebagian", d_brunner: "normal" }),
+    site({ tipe: "ileum", lokasi: "ileum", cells: ["eosinofil", "neutrofil"], eos: ["4", "5", "6"] }),
+  ];
+  s.major = ["distorsi kripta"]; s.minor = ["granuloma"]; s.kategori = "Favor IBD";
+  s.gaster = { dx: "Mild chronic gastritis", erosi: true, pan: false };
+  s.duodenum = { dx: "Mild chronic duodenitis", erosi: false };
+  s.esofagus = { dx: "Mild esophagitis" };
+  s.ganas = true;
+  return s;
+};
+const file = (data, extra = {}) => JSON.stringify({ app: "mikros-ibd", version: 1, exported: "x", data, ...extra });
+
+test("export then import gives the same form and text", () => {
+  const s = mixedState();
+  const back = importState(JSON.stringify(exportState(s, "2026-12-27T08:42:00+07:00")));
+  assert.ok(back.ok);
+  assert.deepEqual(back.state, normalizeState(s));
+  assert.equal(microscopicText(back.state), microscopicText(s));
+  assert.equal(eosSummary(back.state), eosSummary(s));
+});
+
+test("import rejects bad files", () => {
+  const good = normalizeState(mixedState());
+  assert.equal(importState("not json").ok, false);
+  assert.equal(importState(JSON.stringify({ app: "other", version: 1, data: good })).ok, false);
+  assert.equal(importState(file(good, { version: 2 })).ok, false);
+  assert.equal(importState(file({ ...good, sites: [] })).ok, false);
+  assert.equal(importState(file({ ...good, sites: Array(27).fill(newSite()) })).ok, false);
+  assert.equal(importState("null").ok, false);
+});
+
+test("import cleans data", () => {
+  const r = importState(file({
+    sites: [{ tipe: "kolon", fragmen: "Empat", atrofi: "fokal", cells: ["neutrofil", "x"], eos: ["3", "-1", "abc"], extra: 1 }, { tipe: "gaster", g_ci: "huge" }],
+    kategori: "Maybe IBD", major: ["distorsi kripta", "x"], gaster: { dx: "Mild chronic gastritis", erosi: "yes" }, ganas: "true",
+  }));
+  assert.ok(r.ok);
+  const [a, b] = r.state.sites;
+  assert.equal(a.fragmen, "");
+  assert.equal(a.atrofi, "fokal");
+  assert.deepEqual(a.cells, ["neutrofil"]);
+  assert.deepEqual(a.eos, ["3", "", ""]);
+  assert.equal("extra" in a, false);
+  assert.equal(a.lp, "");
+  assert.equal(b.g_ci, "");
+  assert.equal(r.state.kategori, "");
+  assert.deepEqual(r.state.major, ["distorsi kripta"]);
+  assert.equal(r.state.gaster.erosi, false);
+  assert.equal(r.state.ganas, false);
+  assert.deepEqual(r.state.duodenum, { dx: "", erosi: false });
+});
+
+test("export file name uses local date and time", () => {
+  assert.equal(exportFileName(new Date(2026, 11, 27, 8, 5)), "mikros-ibd-20261227-0805.json");
+});

@@ -354,3 +354,81 @@ export function esofagusConclusion(state) {
   const label = sites.every((s) => s.lokasi === "esophagus") ? "Esophagus" : "Lower esophagus sphincter (LES)";
   return `(*) ${label}, ${sites.length === 1 ? "biopsy" : "biopsies"}: ${e.dx}`;
 }
+
+// ---------- export / import ----------
+export const APP_ID = "mikros-ibd";
+export const FILE_VERSION = 1;
+
+const validValue = (field, v) =>
+  typeof v === "string" && OPTIONS[field].some(([val, , extra]) => val === v && !extra?.disabled);
+
+function cleanEos(v) {
+  if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? String(v) : "";
+  if (typeof v !== "string" || v.trim() === "") return "";
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? v.trim() : "";
+}
+
+export function normalizeSite(raw) {
+  const out = newSite();
+  if (!raw || typeof raw !== "object") return out;
+  for (const key of Object.keys(out)) {
+    if (key === "eos") {
+      const list = Array.isArray(raw.eos) ? raw.eos : [];
+      out.eos = [0, 1, 2].map((k) => cleanEos(list[k]));
+    } else if (Array.isArray(out[key])) {
+      const list = Array.isArray(raw[key]) ? raw[key] : [];
+      out[key] = OPTIONS[key].map(([v]) => v).filter((v) => list.includes(v));
+    } else if (OPTIONS[key]) {
+      out[key] = validValue(key, raw[key]) ? raw[key] : "";
+    }
+  }
+  return out;
+}
+
+export function normalizeState(raw) {
+  const base = newState();
+  if (!raw || typeof raw !== "object") return base;
+  const pick = (v, list) => (typeof v === "string" && list.includes(v) ? v : "");
+  const sites = Array.isArray(raw.sites) && raw.sites.length
+    ? raw.sites.slice(0, LETTERS.length).map(normalizeSite)
+    : base.sites;
+  const g = raw.gaster || {}, d = raw.duodenum || {}, e = raw.esofagus || {};
+  return {
+    sites,
+    major: MAJOR.filter((c) => Array.isArray(raw.major) && raw.major.includes(c)),
+    minor: MINOR.filter((c) => Array.isArray(raw.minor) && raw.minor.includes(c)),
+    kategori: pick(raw.kategori, KATEGORI),
+    gaster: { dx: pick(g.dx, GASTER_DX), erosi: g.erosi === true, pan: g.pan === true },
+    duodenum: { dx: pick(d.dx, DUODENUM_DX), erosi: d.erosi === true },
+    esofagus: { dx: pick(e.dx, ESOFAGUS_DX) },
+    ganas: raw.ganas === true,
+  };
+}
+
+export function exportState(state, exported) {
+  return { app: APP_ID, version: FILE_VERSION, exported, data: normalizeState(state) };
+}
+
+// Returns { ok: true, state } or { ok: false }.
+export function importState(text) {
+  let file;
+  try { file = JSON.parse(text); } catch { return { ok: false }; }
+  if (!file || typeof file !== "object" || file.app !== APP_ID || file.version !== FILE_VERSION) return { ok: false };
+  const sites = file.data?.sites;
+  if (!Array.isArray(sites) || sites.length === 0 || sites.length > LETTERS.length) return { ok: false };
+  return { ok: true, state: normalizeState(file.data) };
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+
+export function exportFileName(date) {
+  return `mikros-ibd-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}.json`;
+}
+
+export function localIso(date) {
+  const off = -date.getTimezoneOffset();
+  const sign = off >= 0 ? "+" : "-";
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    `${sign}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
+}

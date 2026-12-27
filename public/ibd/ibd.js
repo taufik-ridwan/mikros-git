@@ -2,6 +2,7 @@ import {
   OPTIONS, MAJOR, MINOR, KATEGORI, GASTER_DX, DUODENUM_DX, ESOFAGUS_DX, LETTERS,
   newSite, newState, eosAverage, hasLower, hasGaster, hasDuodenum, hasEsofagus,
   microscopicText, eosSummary, assessmentText, gasterConclusion, duodenumConclusion, esofagusConclusion,
+  normalizeState, exportState, importState, exportFileName, localIso,
 } from "./generator.js";
 
 const KEY = "mikros.ibd.v2";
@@ -12,27 +13,7 @@ const slug = (v) => v.replace(/\W+/g, "_");
 // ---------- state ----------
 function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (!saved) return newState();
-    const sites = Array.isArray(saved.sites) && saved.sites.length
-      ? saved.sites.map((s) => ({
-          ...newSite(),
-          ...s,
-          cells: Array.isArray(s.cells) ? s.cells : [],
-          e_cells: Array.isArray(s.e_cells) ? s.e_cells : [],
-          eos: Array.isArray(s.eos) ? s.eos.slice(0, 3) : ["", "", ""],
-        }))
-      : [newSite()];
-    return {
-      sites,
-      major: Array.isArray(saved.major) ? saved.major : [],
-      minor: Array.isArray(saved.minor) ? saved.minor : [],
-      kategori: typeof saved.kategori === "string" ? saved.kategori : "",
-      gaster: { ...newState().gaster, ...(saved.gaster || {}) },
-      duodenum: { ...newState().duodenum, ...(saved.duodenum || {}) },
-      esofagus: { ...newState().esofagus, ...(saved.esofagus || {}) },
-      ganas: saved.ganas === true,
-    };
+    return normalizeState(JSON.parse(localStorage.getItem(KEY) || "null"));
   } catch {
     return newState();
   }
@@ -243,6 +224,20 @@ document.addEventListener("change", (e) => {
   renderOutput();
 });
 
+$("#import-file").addEventListener("change", async (e) => {
+  const input = e.target;
+  const f = input.files?.[0];
+  input.value = "";
+  if (!f) return;
+  let result = { ok: false };
+  try { result = importState(await f.text()); } catch { /* unreadable file */ }
+  if (!result.ok) return notice("Import failed", false);
+  undoState = structuredClone(state);
+  state = result.state;
+  renderForm();
+  notice("Successfully imported");
+});
+
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.dataset.field !== "eos") return;
@@ -277,6 +272,16 @@ document.addEventListener("click", (e) => {
     state = newState();
     renderForm();
     notice("Formulir direset.");
+  } else if (b.id === "export") {
+    const now = new Date();
+    const blob = new Blob([JSON.stringify(exportState(state, localIso(now)), null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: exportFileName(now) });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } else if (b.id === "import") {
+    $("#import-file").click();
   } else if (b.dataset.copy) {
     const text = { micro: microscopicText(state), eos: eosSummary(state), ibd: assessmentText(state), gaster: gasterConclusion(state), duodenum: duodenumConclusion(state), esofagus: esofagusConclusion(state) }[b.dataset.copy];
     copyText(text, b);
@@ -313,8 +318,9 @@ async function copyText(text, button) {
 }
 
 let timer;
-function notice(text) {
+function notice(text, undo = true) {
   $("#toast-text").textContent = text;
+  $("#toast-action").hidden = !undo;
   $("#toast").hidden = false;
   $("#toast").scrollIntoView({ block: "nearest" });
   clearTimeout(timer);
