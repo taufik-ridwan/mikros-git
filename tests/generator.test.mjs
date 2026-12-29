@@ -204,13 +204,13 @@ import { duodenumConclusion, hasDuodenum } from "../public/ibd/generator.js";
 test("duodenum example from the coding file", () => {
   assert.equal(
     siteText(site({ tipe: "duodenum", d_villi: "sebagian", atrofi: "ada", distorsi: "ada", d_brunner: "normal", cells: ["sel plasma", "histiosit", "eosinofil"], eos: ["14", "14", "14"] })),
-    "Satu fragmen jaringan mukosa usus tipe duodenum dengan muskularis mukosa. Villi sebagian mendatar (blunting). Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Didapatkan kelenjar Brunner tanpa kelainan bermakna. Lamina propria disebuk limfosit disertai sebukan sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 14/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe duodenum dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Villi sebagian mendatar (blunting). Didapatkan kelenjar Brunner tanpa kelainan bermakna. Lamina propria disebuk limfosit disertai sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 14/HPF.",
   );
 });
 
 test("duodenum villi and Brunner options, both wording styles", () => {
   const t = (over) => siteText(site({ tipe: "duodenum", ...over }));
-  assert.match(t({ d_villi: "blunting" }), /muskularis mukosa\. Didapatkan villous blunting\. Epitel/);
+  assert.match(t({ d_villi: "blunting" }), /tanpa atrofi, distorsi maupun displasia\. Didapatkan villous blunting\./);
   assert.match(t({ d_villi: "blunting fokal" }), /Didapatkan villous blunting fokal\./);
   assert.match(t({ d_villi: "tidak" }), /Tidak didapatkan gambaran villous blunting\./);
   assert.match(t({ d_villi: "umumnya" }), /Villi pada umumnya mendatar \(blunting\)\./);
@@ -350,4 +350,18 @@ test("import cleans data", () => {
 
 test("export file name uses local date and time", () => {
   assert.equal(exportFileName(new Date(2026, 11, 27, 8, 5)), "mikros-ibd-20261227-0805.json");
+});
+
+test("duodenum: Brunner 'Tidak ditulis' writes nothing and survives export/import", () => {
+  const d = site({ tipe: "duodenum", d_brunner: "skip", cells: ["neutrofil"] });
+  assert.doesNotMatch(siteText(d), /Brunner/);
+  assert.match(siteText(d), /Lamina propria disebuk limfosit disertai neutrofil\./);
+  const s = newState();
+  s.sites = [d];
+  const back = importState(JSON.stringify(exportState(s, "x")));
+  assert.equal(back.state.sites[0].d_brunner, "skip");
+});
+
+test("colon keeps 'disertai sebukan'", () => {
+  assert.match(siteText(site({ cells: ["neutrofil"] })), /disertai sebukan neutrofil\./);
 });

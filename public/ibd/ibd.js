@@ -102,11 +102,11 @@ function siteHTML(s, i) {
     rows = `
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
     ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
-    ${duo ? row("Villi", radios(i, "d_villi", s.d_villi)) : ""}
     ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
     ${row("Atrofi", radios(i, "atrofi", s.atrofi))}
     ${row("Distorsi", radios(i, "distorsi", s.distorsi))}
     ${row("Displasia", radios(i, "displasia", s.displasia))}
+    ${duo ? row("Villi", radios(i, "d_villi", s.d_villi)) : ""}
     ${row("Infiltrasi neutrofil", radios(i, "neutrofil", s.neutrofil))}
     ${duo ? row("Kelenjar Brunner", radios(i, "d_brunner", s.d_brunner)) : ""}
     ${row("Lamina propria", radios(i, "lp", s.lp))}

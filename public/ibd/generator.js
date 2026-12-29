@@ -68,6 +68,7 @@ export const OPTIONS = {
     ["normal", "Kelenjar Brunner tanpa kelainan bermakna"],
     ["hiperplasia", "Hiperplasia kelenjar Brunner"],
     ["tidak", "Tidak didapatkan kelenjar Brunner"],
+    ["skip", "Tidak ditulis"],
   ],
 
   // gaster
@@ -208,14 +209,14 @@ function glandsSentence(s) {
   return out + ".";
 }
 
-function laminaSentence(s) {
+function laminaSentence(s, sebukan = true) {
   if (!s.lp) return "";
   let out = "Lamina propria disebuk limfosit";
   if (s.lp === "agregat") out += " yang membentuk agregat limfoid";
   if (s.lp === "sebagian") out += " yang sebagian membentuk agregat limfoid";
   const order = OPTIONS.cells.map(([v]) => v);
   const cells = order.filter((c) => s.cells.includes(c));
-  if (cells.length) out += ` disertai sebukan ${joinList(cells)}`;
+  if (cells.length) out += ` disertai ${sebukan ? "sebukan " : ""}${joinList(cells)}`;
   return out + ".";
 }
 
@@ -236,13 +237,13 @@ function ususText(s) {
   const duo = s.tipe === "duodenum";
   const out = [];
   if (s.fragmen && s.tipe && s.mm) out.push(`${s.fragmen} fragmen jaringan mukosa usus tipe ${s.tipe} ${s.mm} muskularis mukosa.`);
-  if (duo && s.d_villi) out.push(VILLI[s.d_villi]);
   if (s.epitel) out.push(`Epitel mukosa ${s.epitel}.`);
   out.push(glandsSentence(s));
+  if (duo && s.d_villi) out.push(VILLI[s.d_villi]);
   if (s.neutrofil === "kurang") out.push("Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar.");
   if (s.neutrofil === "lebih") out.push("Didapatkan infiltrasi neutrofil pada lebih dari 50% kelenjar.");
-  if (duo && s.d_brunner) out.push(BRUNNER[s.d_brunner]);
-  out.push(laminaSentence(s));
+  if (duo && BRUNNER[s.d_brunner]) out.push(BRUNNER[s.d_brunner]);
+  out.push(laminaSentence(s, !duo));
   const avg = eosAverage(s.eos);
   if (avg) out.push(`Hitung jumlah eosinofil: ${avg.value}/HPF.`);
   return out.filter(Boolean).join(" ");
