@@ -158,7 +158,8 @@ test("gastric grades and positives", () => {
   assert.match(t, /Neutrophil infiltration: \(3\+\)\/ severe/);
   assert.match(t, /Eosinophil infiltration: \(-\)\/ negative/);
   assert.match(t, /Atrophy: \(1\+\)\/ mild/);
-  assert.match(t, /Dysplasia: \(\+\)\/ positive, low grade/);
+  assert.match(t, /Dysplasia: \(\+\)\/ low grade$/m);
+  assert.match(siteText(gsite({ g_displasia: "high grade" })), /Dysplasia: \(\+\)\/ high grade$/m);
   assert.match(t, /Intestinal metaplasia: \(\+\)\/ positive/);
   assert.match(t, /H\. pylori: \(\+\)\/ positive/);
 });

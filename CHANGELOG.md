@@ -12,7 +12,11 @@ Revisions from the lecturer. Gaster only.
 - **Chronic inflammation, neutrophil infiltration and atrophy grades.**
   - Before: `(+)/ positive, mild`, `(+)/ positive, moderate`, `(+)/ positive, severe`
   - After: `(1+)/ mild`, `(2+)/ moderate`, `(3+)/ severe`
-  - Negative stays `(-)/ negative`. Dysplasia, intestinal metaplasia and H. pylori are unchanged.
+  - Negative stays `(-)/ negative`. Intestinal metaplasia and H. pylori are unchanged.
+- **Dysplasia shows the grade without "positive".**
+  - Before: `(+)/ positive, low grade`, `(+)/ positive, high grade`
+  - After: `(+)/ low grade`, `(+)/ high grade`
+  - Negative stays `(-)/ negative`.
 - **Eosinophil line shows the count only.**
   - Before: `- Eosinophil infiltration: (+), count : 4/HPF`
   - After: `- Eosinophil infiltration: 4/HPF`

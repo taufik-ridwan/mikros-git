@@ -255,7 +255,6 @@ function ususText(s) {
 
 // ---------- gaster ----------
 const NEG = "(-)/ negative";
-const graded = (v) => (v === "neg" ? NEG : `(+)/ positive, ${v}`);
 const LEVEL = { mild: "(1+)/ mild", moderate: "(2+)/ moderate", severe: "(3+)/ severe" };
 const level = (v) => (v === "neg" ? NEG : LEVEL[v]);
 
@@ -269,7 +268,7 @@ function gasterText(s) {
   const avg = eosAverage(s.eos);
   if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `${avg.value}/HPF`}`);
   if (s.g_atrofi) params.push(`- Atrophy: ${level(s.g_atrofi)}`);
-  if (s.g_displasia) params.push(`- Dysplasia: ${graded(s.g_displasia)}`);
+  if (s.g_displasia) params.push(`- Dysplasia: ${s.g_displasia === "neg" ? NEG : `(+)/ ${s.g_displasia}`}`);
   if (s.g_im) params.push(`- Intestinal metaplasia: ${s.g_im === "pos" ? "(+)/ positive" : NEG}`);
   if (s.g_hp) params.push(`- H. pylori: ${{ neg: NEG, ni: "(-)/ not identified", pos: "(+)/ positive" }[s.g_hp]}`);
 
