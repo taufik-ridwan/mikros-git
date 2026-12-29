@@ -73,6 +73,8 @@ export const OPTIONS = {
 
   // gaster
   g_jenis: [["antral", "Antral"], ["fundik", "Fundik"], ["antral-fundik", "Antral-fundik"], ["kardia", "Kardia"]],
+  g_corkscrew: [["tidak", "Tidak ada"], ["ada", "Ada"]],
+  g_musin: [["tidak", "Tidak ada"], ["fokal", "Fokal"], ["ada", "Ada"]],
   g_ci: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
   g_neut: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
   g_atrofi: [["neg", "Negative"], ["mild", "Mild"], ["moderate", "Moderate"], ["severe", "Severe"]],
@@ -149,6 +151,8 @@ export function newSite() {
     d_brunner: "",
     // gaster
     g_jenis: "",
+    g_corkscrew: "",
+    g_musin: "",
     g_ci: "",
     g_neut: "",
     g_atrofi: "",
@@ -252,22 +256,32 @@ function ususText(s) {
 // ---------- gaster ----------
 const NEG = "(-)/ negative";
 const graded = (v) => (v === "neg" ? NEG : `(+)/ positive, ${v}`);
+const LEVEL = { mild: "(1+)/ mild", moderate: "(2+)/ moderate", severe: "(3+)/ severe" };
+const level = (v) => (v === "neg" ? NEG : LEVEL[v]);
 
 function gasterText(s) {
   const head = [];
   if (s.fragmen && s.g_jenis && s.mm) head.push(`${s.fragmen} fragmen jaringan mukosa gaster tipe ${s.g_jenis} ${s.mm} muskularis mukosa.`);
 
   const params = [];
-  if (s.g_ci) params.push(`- Chronic inflammation: ${graded(s.g_ci)}`);
-  if (s.g_neut) params.push(`- Neutrophil infiltration: ${graded(s.g_neut)}`);
+  if (s.g_ci) params.push(`- Chronic inflammation: ${level(s.g_ci)}`);
+  if (s.g_neut) params.push(`- Neutrophil infiltration: ${level(s.g_neut)}`);
   const avg = eosAverage(s.eos);
-  if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `(+), count : ${avg.value}/HPF`}`);
-  if (s.g_atrofi) params.push(`- Atrophy: ${graded(s.g_atrofi)}`);
+  if (avg) params.push(`- Eosinophil infiltration: ${avg.value === 0 ? NEG : `${avg.value}/HPF`}`);
+  if (s.g_atrofi) params.push(`- Atrophy: ${level(s.g_atrofi)}`);
   if (s.g_displasia) params.push(`- Dysplasia: ${graded(s.g_displasia)}`);
   if (s.g_im) params.push(`- Intestinal metaplasia: ${s.g_im === "pos" ? "(+)/ positive" : NEG}`);
   if (s.g_hp) params.push(`- H. pylori: ${{ neg: NEG, ni: "(-)/ not identified", pos: "(+)/ positive" }[s.g_hp]}`);
 
-  if (s.epitel) head.push(params.length ? `Epitel mukosa ${s.epitel}, dengan gambaran:` : `Epitel mukosa ${s.epitel}.`);
+  const findings = [];
+  if (s.g_corkscrew === "ada") findings.push("corkscrew pada gastric pit");
+  if (s.g_musin === "fokal") findings.push("deplesi musin focal");
+  if (s.g_musin === "ada") findings.push("deplesi musin");
+  const seen = findings.length ? `didapatkan gambaran ${joinList(findings)}` : "";
+  const tail = params.length ? (seen ? " dengan gambaran:" : ", dengan gambaran:") : ".";
+
+  if (s.epitel) head.push(`Epitel mukosa ${s.epitel}${seen ? `, ${seen}` : ""}${tail}`);
+  else if (seen) head.push(`D${seen.slice(1)}${tail}`);
   else if (params.length) head.push("Dengan gambaran:");
 
   return [head.join(" "), ...params].filter(Boolean).join("\n");

@@ -2,7 +2,23 @@
 
 Changes to Mikros and the Mikros-IBD description tool (`/ibd`). Newest first.
 
-## 2026-12-29
+## 2026-12-29 (gaster)
+
+Revisions from the lecturer. Gaster only.
+
+- **New optional rows: Corkscrew (gastric pit) and Deplesi musin (Tidak ada / Fokal / Ada).** Findings are added to the epithelium sentence.
+  - Before: `Epitel mukosa relatif utuh, dengan gambaran:`
+  - After (both findings): `Epitel mukosa relatif utuh, didapatkan gambaran corkscrew pada gastric pit dan deplesi musin focal dengan gambaran:`
+- **Chronic inflammation, neutrophil infiltration and atrophy grades.**
+  - Before: `(+)/ positive, mild`, `(+)/ positive, moderate`, `(+)/ positive, severe`
+  - After: `(1+)/ mild`, `(2+)/ moderate`, `(3+)/ severe`
+  - Negative stays `(-)/ negative`. Dysplasia, intestinal metaplasia and H. pylori are unchanged.
+- **Eosinophil line shows the count only.**
+  - Before: `- Eosinophil infiltration: (+), count : 4/HPF`
+  - After: `- Eosinophil infiltration: 4/HPF`
+  - Average 0 stays `- Eosinophil infiltration: (-)/ negative`.
+
+## 2026-12-29 (duodenum)
 
 Revisions from the lecturer. Duodenum only; kolon, ileum and rektum are unchanged.
 

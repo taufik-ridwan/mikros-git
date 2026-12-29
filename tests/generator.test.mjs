@@ -136,9 +136,9 @@ const gsite = (over) => ({ ...newSite(), ...GFILLED, ...over });
 test("gastric example A from the coding file", () => {
   assert.equal(siteText(gsite({})), [
     "Dua fragmen jaringan mukosa gaster tipe antral dengan sedikit muskularis mukosa. Epitel mukosa relatif utuh, dengan gambaran:",
-    "- Chronic inflammation: (+)/ positive, mild",
+    "- Chronic inflammation: (1+)/ mild",
     "- Neutrophil infiltration: (-)/ negative",
-    "- Eosinophil infiltration: (+), count : 1/HPF",
+    "- Eosinophil infiltration: 1/HPF",
     "- Atrophy: (-)/ negative",
     "- Dysplasia: (-)/ negative",
     "- Intestinal metaplasia: (-)/ negative",
@@ -154,10 +154,10 @@ test("gastric example B: fundik, tanpa muskularis, H. pylori not identified", ()
 
 test("gastric grades and positives", () => {
   const t = siteText(gsite({ g_ci: "moderate", g_neut: "severe", g_atrofi: "mild", g_displasia: "low grade", g_im: "pos", g_hp: "pos", eos: ["0", "0", "0"] }));
-  assert.match(t, /Chronic inflammation: \(\+\)\/ positive, moderate/);
-  assert.match(t, /Neutrophil infiltration: \(\+\)\/ positive, severe/);
+  assert.match(t, /Chronic inflammation: \(2\+\)\/ moderate/);
+  assert.match(t, /Neutrophil infiltration: \(3\+\)\/ severe/);
   assert.match(t, /Eosinophil infiltration: \(-\)\/ negative/);
-  assert.match(t, /Atrophy: \(\+\)\/ positive, mild/);
+  assert.match(t, /Atrophy: \(1\+\)\/ mild/);
   assert.match(t, /Dysplasia: \(\+\)\/ positive, low grade/);
   assert.match(t, /Intestinal metaplasia: \(\+\)\/ positive/);
   assert.match(t, /H\. pylori: \(\+\)\/ positive/);
@@ -166,7 +166,7 @@ test("gastric grades and positives", () => {
 test("gastric: unanswered parameters are left out", () => {
   const blank = { ...newSite(), tipe: "gaster" };
   assert.equal(siteText(blank), "");
-  assert.equal(siteText({ ...blank, g_ci: "mild" }), "Dengan gambaran:\n- Chronic inflammation: (+)/ positive, mild");
+  assert.equal(siteText({ ...blank, g_ci: "mild" }), "Dengan gambaran:\n- Chronic inflammation: (1+)/ mild");
   assert.equal(siteText({ ...blank, epitel: "erosif" }), "Epitel mukosa erosif.");
 });
 
@@ -364,4 +364,51 @@ test("duodenum: Brunner 'Tidak ditulis' writes nothing and survives export/impor
 
 test("colon keeps 'disertai sebukan'", () => {
   assert.match(siteText(site({ cells: ["neutrofil"] })), /disertai sebukan neutrofil\./);
+});
+
+test("gaster report C and D from the lecturer's photo", () => {
+  const base = { fragmen: "Dua", mm: "dengan", epitel: "relatif utuh", g_jenis: "antral", g_atrofi: "neg", g_displasia: "neg", g_im: "neg", g_hp: "ni" };
+  assert.equal(siteText(gsite({ ...base, g_corkscrew: "ada", g_musin: "fokal", g_ci: "mild", g_neut: "neg", eos: ["4", "4", "4"] })), [
+    "Dua fragmen jaringan mukosa gaster tipe antral dengan muskularis mukosa. Epitel mukosa relatif utuh, didapatkan gambaran corkscrew pada gastric pit dan deplesi musin focal dengan gambaran:",
+    "- Chronic inflammation: (1+)/ mild",
+    "- Neutrophil infiltration: (-)/ negative",
+    "- Eosinophil infiltration: 4/HPF",
+    "- Atrophy: (-)/ negative",
+    "- Dysplasia: (-)/ negative",
+    "- Intestinal metaplasia: (-)/ negative",
+    "- H. pylori: (-)/ not identified",
+  ].join("\n"));
+  assert.equal(siteText(gsite({ ...base, g_ci: "mild", g_neut: "mild", eos: ["2", "2", "2"] })), [
+    "Dua fragmen jaringan mukosa gaster tipe antral dengan muskularis mukosa. Epitel mukosa relatif utuh, dengan gambaran:",
+    "- Chronic inflammation: (1+)/ mild",
+    "- Neutrophil infiltration: (1+)/ mild",
+    "- Eosinophil infiltration: 2/HPF",
+    "- Atrophy: (-)/ negative",
+    "- Dysplasia: (-)/ negative",
+    "- Intestinal metaplasia: (-)/ negative",
+    "- H. pylori: (-)/ not identified",
+  ].join("\n"));
+});
+
+test("gaster corkscrew / deplesi musin combinations", () => {
+  const first = (over) => siteText(gsite(over)).split("\n")[0].replace(/^.*muskularis mukosa\. /, "");
+  assert.equal(first({ g_corkscrew: "ada", g_musin: "tidak" }), "Epitel mukosa relatif utuh, didapatkan gambaran corkscrew pada gastric pit dengan gambaran:");
+  assert.equal(first({ g_corkscrew: "tidak", g_musin: "ada" }), "Epitel mukosa relatif utuh, didapatkan gambaran deplesi musin dengan gambaran:");
+  assert.equal(first({ g_corkscrew: "ada", g_musin: "ada" }), "Epitel mukosa relatif utuh, didapatkan gambaran corkscrew pada gastric pit dan deplesi musin dengan gambaran:");
+  assert.equal(first({ g_corkscrew: "tidak", g_musin: "tidak" }), "Epitel mukosa relatif utuh, dengan gambaran:");
+  const blank = { ...newSite(), tipe: "gaster" };
+  assert.equal(siteText({ ...blank, epitel: "erosif", g_musin: "fokal" }), "Epitel mukosa erosif, didapatkan gambaran deplesi musin focal.");
+  assert.equal(siteText({ ...blank, g_corkscrew: "ada", g_ci: "severe" }), "Didapatkan gambaran corkscrew pada gastric pit dengan gambaran:\n- Chronic inflammation: (3+)/ severe");
+});
+
+test("gaster new fields survive export/import; old files without them still import", () => {
+  const s = newState();
+  s.sites = [gsite({ g_corkscrew: "ada", g_musin: "fokal" })];
+  const back = importState(JSON.stringify(exportState(s, "x")));
+  assert.equal(back.state.sites[0].g_musin, "fokal");
+  const old = { ...gsite({}) };
+  delete old.g_corkscrew; delete old.g_musin;
+  const r = importState(JSON.stringify({ app: "mikros-ibd", version: 1, data: { sites: [old] } }));
+  assert.ok(r.ok);
+  assert.equal(r.state.sites[0].g_corkscrew, "");
 });

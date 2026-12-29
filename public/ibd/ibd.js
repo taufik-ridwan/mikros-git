@@ -88,6 +88,8 @@ function siteHTML(s, i) {
     ${row("Jumlah fragmen", radios(i, "fragmen", s.fragmen))}
     ${row("Muskularis mukosa", radios(i, "mm", s.mm))}
     ${row("Epitel mukosa", radios(i, "epitel", s.epitel))}
+    ${row("Corkscrew (gastric pit)", radios(i, "g_corkscrew", s.g_corkscrew))}
+    ${row("Deplesi musin", radios(i, "g_musin", s.g_musin))}
     ${row("Chronic inflammation", radios(i, "g_ci", s.g_ci))}
     ${row("Neutrophil infiltration", radios(i, "g_neut", s.g_neut))}
     ${eosRow("Eosinophil infiltration")}
