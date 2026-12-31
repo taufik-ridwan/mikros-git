@@ -12,27 +12,27 @@ const allCells = ["neutrofil", "sel plasma", "histiosit", "eosinofil"];
 const EXAMPLES = {
   A: [
     { atrofi: "fokal", lp: "agregat", cells: allCells, eos: ["19", "19", "19"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi fokal, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 19/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi fokal, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 19/HPF.",
   ],
   B: [
     { mm: "tanpa", atrofi: "ada", lp: "agregat", cells: allCells, eos: ["11", "11", "11"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon tanpa muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 11/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon tanpa muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 11/HPF.",
   ],
   C: [
     { atrofi: "ada", lp: "agregat", cells: allCells, eos: ["9", "9", "9"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 9/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 9/HPF.",
   ],
   D: [
     { atrofi: "ada", distorsi: "ada", lp: "agregat", cells: allCells, eos: ["7", "7", "7"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 7/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 7/HPF.",
   ],
   E: [
     { epitel: "sebagian erosif", atrofi: "ada", distorsi: "ada", neutrofil: "kurang", lp: "agregat", cells: allCells, eos: ["5", "5", "5"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
   ],
   F: [
     { epitel: "sebagian erosif", atrofi: "ada", lp: "agregat", cells: allCells, eos: ["5", "5", "5"] },
-    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai sebukan neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe kolon dengan muskularis mukosa. Epitel mukosa sebagian erosif. Kelenjar dengan atrofi, tanpa distorsi maupun displasia. Lamina propria disebuk limfosit yang membentuk agregat limfoid disertai neutrofil, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 5/HPF.",
   ],
 };
 
@@ -64,8 +64,8 @@ test("glands: distortion only", () => {
 
 test("lamina propria: sebagian, and cell order is fixed", () => {
   const t = siteText(site({ lp: "sebagian", cells: ["eosinofil", "neutrofil"] }));
-  assert.match(t, /Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai sebukan neutrofil dan eosinofil\./);
-  assert.match(siteText(site({ cells: ["histiosit"] })), /Lamina propria disebuk limfosit disertai sebukan histiosit\./);
+  assert.match(t, /Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai neutrofil dan eosinofil\./);
+  assert.match(siteText(site({ cells: ["histiosit"] })), /Lamina propria disebuk limfosit dan histiosit\./);
 });
 
 test("ileum, rektum and fragment counts", () => {
@@ -205,7 +205,7 @@ import { duodenumConclusion, hasDuodenum } from "../public/ibd/generator.js";
 test("duodenum example from the coding file", () => {
   assert.equal(
     siteText(site({ tipe: "duodenum", d_villi: "sebagian", atrofi: "ada", distorsi: "ada", d_brunner: "normal", cells: ["sel plasma", "histiosit", "eosinofil"], eos: ["14", "14", "14"] })),
-    "Satu fragmen jaringan mukosa usus tipe duodenum dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Villi sebagian mendatar (blunting). Didapatkan kelenjar Brunner tanpa kelainan bermakna. Lamina propria disebuk limfosit disertai sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 14/HPF.",
+    "Satu fragmen jaringan mukosa usus tipe duodenum dengan muskularis mukosa. Epitel mukosa relatif utuh. Kelenjar dengan atrofi dan distorsi, tanpa displasia. Villi sebagian mendatar (blunting). Didapatkan kelenjar Brunner tanpa kelainan bermakna. Lamina propria disebuk limfosit, sel plasma, histiosit dan eosinofil. Hitung jumlah eosinofil: 14/HPF.",
   );
 });
 
@@ -356,15 +356,21 @@ test("export file name uses local date and time", () => {
 test("duodenum: Brunner 'Tidak ditulis' writes nothing and survives export/import", () => {
   const d = site({ tipe: "duodenum", d_brunner: "skip", cells: ["neutrofil"] });
   assert.doesNotMatch(siteText(d), /Brunner/);
-  assert.match(siteText(d), /Lamina propria disebuk limfosit disertai neutrofil\./);
+  assert.match(siteText(d), /Lamina propria disebuk limfosit dan neutrofil\./);
   const s = newState();
   s.sites = [d];
   const back = importState(JSON.stringify(exportState(s, "x")));
   assert.equal(back.state.sites[0].d_brunner, "skip");
 });
 
-test("colon keeps 'disertai sebukan'", () => {
-  assert.match(siteText(site({ cells: ["neutrofil"] })), /disertai sebukan neutrofil\./);
+test("lamina propria: comma list without aggregates, 'disertai' with aggregates, same for colon and duodenum", () => {
+  const cells = ["neutrofil", "sel plasma", "histiosit"];
+  for (const tipe of ["kolon", "ileum", "rektum", "duodenum"]) {
+    assert.match(siteText(site({ tipe, lp: "limfosit", cells })), /Lamina propria disebuk limfosit, neutrofil, sel plasma dan histiosit\./);
+    assert.match(siteText(site({ tipe, lp: "sebagian", cells })), /Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai neutrofil, sel plasma dan histiosit\./);
+    assert.match(siteText(site({ tipe, lp: "agregat", cells: [] })), /Lamina propria disebuk limfosit yang membentuk agregat limfoid\./);
+    assert.doesNotMatch(siteText(site({ tipe, lp: "agregat", cells })), /sebukan/);
+  }
 });
 
 test("gaster report C and D from the lecturer's photo", () => {

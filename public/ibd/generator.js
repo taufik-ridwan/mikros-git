@@ -213,14 +213,14 @@ function glandsSentence(s) {
   return out + ".";
 }
 
-function laminaSentence(s, sebukan = true) {
+function laminaSentence(s) {
   if (!s.lp) return "";
-  let out = "Lamina propria disebuk limfosit";
-  if (s.lp === "agregat") out += " yang membentuk agregat limfoid";
-  if (s.lp === "sebagian") out += " yang sebagian membentuk agregat limfoid";
   const order = OPTIONS.cells.map(([v]) => v);
   const cells = order.filter((c) => s.cells.includes(c));
-  if (cells.length) out += ` disertai ${sebukan ? "sebukan " : ""}${joinList(cells)}`;
+  if (s.lp === "limfosit") return `Lamina propria disebuk ${joinList(["limfosit", ...cells])}.`;
+  let out = "Lamina propria disebuk limfosit";
+  out += s.lp === "sebagian" ? " yang sebagian membentuk agregat limfoid" : " yang membentuk agregat limfoid";
+  if (cells.length) out += ` disertai ${joinList(cells)}`;
   return out + ".";
 }
 
@@ -247,7 +247,7 @@ function ususText(s) {
   if (s.neutrofil === "kurang") out.push("Didapatkan infiltrasi neutrofil pada kurang dari 50% kelenjar.");
   if (s.neutrofil === "lebih") out.push("Didapatkan infiltrasi neutrofil pada lebih dari 50% kelenjar.");
   if (duo && BRUNNER[s.d_brunner]) out.push(BRUNNER[s.d_brunner]);
-  out.push(laminaSentence(s, !duo));
+  out.push(laminaSentence(s));
   const avg = eosAverage(s.eos);
   if (avg) out.push(`Hitung jumlah eosinofil: ${avg.value}/HPF.`);
   return out.filter(Boolean).join(" ");

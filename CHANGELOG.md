@@ -2,6 +2,18 @@
 
 Changes to Mikros and the Mikros-IBD description tool (`/ibd`). Newest first.
 
+## 2026-12-31
+
+Lamina propria sentence for kolon, ileum, rektum and duodenum, based on the wording used in the 2026 coding file. All four types now use the same rules.
+
+- **Without aggregates ("Tanpa agregat"): straight list.**
+  - Before: `Lamina propria disebuk limfosit disertai sebukan neutrofil, sel plasma dan histiosit.`
+  - After: `Lamina propria disebuk limfosit, neutrofil, sel plasma dan histiosit.`
+- **With aggregates: "disertai" without "sebukan".**
+  - Before: `Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai sebukan neutrofil, sel plasma dan histiosit.`
+  - After: `Lamina propria disebuk limfosit yang sebagian membentuk agregat limfoid disertai neutrofil, sel plasma dan histiosit.`
+- Duodenum without aggregates changes from `…disebuk limfosit disertai sel plasma…` to `…disebuk limfosit, sel plasma…`.
+
 ## 2026-12-29 (gaster)
 
 Revisions from the lecturer. Gaster only.
